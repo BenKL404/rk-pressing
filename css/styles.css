@@ -1896,14 +1896,149 @@ textarea.f {
   }
 }
 
+/* ---------- confort sur téléphone ----------
+   Mesuré sur un écran de 390x844 : la barre du dépôt et la navigation du bas
+   mangeaient 153 px, soit 18 % de la hauteur. Les boutons-liens faisaient
+   24 px de haut, l'indicateur d'étape 14 px : intouchables au doigt. */
+@media (max-width: 760px) {
+  /* La barre du dépôt tient sur une seule ligne : le total passe à côté du
+     nombre de pièces au lieu d'être dessous. */
+  .wbar {
+    padding-block: 7px calc(7px + env(safe-area-inset-bottom, 0px));
+  }
+  .wbar .in {
+    gap: 8px;
+  }
+  /* Le nombre de pièces passait sur une deuxième ligne et coûtait 25 px de
+     hauteur à chaque écran du dépôt. Il est déjà lisible dans la liste
+     au-dessus : en bas, on ne garde que le total. */
+  .wbar .tt > span:first-child {
+    display: none;
+  }
+  .wbar .tt b {
+    font-size: 20px;
+  }
+  .wbar .tt .why {
+    display: block;
+    margin-left: 0;
+    font-size: 12px;
+  }
+  .wbar .btn.big {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .wbar .btn.ghost {
+    min-height: 48px;
+  }
+
+  /* Pendant un dépôt, deux barres se superposent en bas. La navigation
+     s'amincit alors : les pictogrammes seuls, sans leur nom. On garde l'accès
+     aux autres écrans — un employé peut avoir besoin de vérifier un ticket
+     pendant qu'un client attend — mais on rend 17 px à la saisie. */
+  body:has(main.wz) .nav {
+    padding-top: 2px;
+    padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(main.wz) .nav span {
+    display: none;
+  }
+  body:has(main.wz) .nav button {
+    min-height: 44px;
+  }
+  body:has(main.wz) .nav button::after {
+    height: 34px;
+    top: 5px;
+  }
+
+  /* L'indicateur d'étape devient lisible et touchable : une barre par étape,
+     et le nom de l'étape en cours écrit en toutes lettres. */
+  .wiz {
+    gap: 5px;
+    margin-bottom: 18px;
+  }
+  .wiz button {
+    min-height: 44px;
+    padding-top: 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .wiz button i {
+    height: 5px;
+    border-radius: 999px;
+  }
+  .wiz button.cur span {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* le nom déborderait d'une colonne sur cinq : on le laisse s'étaler */
+  .wiz button.cur {
+    position: relative;
+  }
+  .wiz button.cur span {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    white-space: nowrap;
+  }
+
+  /* Un intertitre et sa précision ne se partagent plus une ligne trop étroite. */
+  .sh {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .sh small {
+    flex-basis: 100%;
+  }
+
+  /* Tout ce qui se touche fait au moins 44 px de haut. */
+  .link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .tbl .link {
+    min-height: 44px;
+  }
+  /* les pastilles d'état et les petits boutons : 42 px, c'était juste en
+     dessous de la taille confortable au doigt */
+  .chip.mini {
+    min-height: 44px;
+  }
+  .xbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .btn.sm,
+  .btn.ghost {
+    min-height: 46px;
+  }
+  .mh .xbtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* L'en-tête d'écran : le titre et son bouton d'action sur la même ligne. */
+  .head {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .ttl {
+    font-size: clamp(26px, 7vw, 32px);
+  }
+}
+
 @media (max-width: 600px) {
   .pc-h {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .pc-h .lt {
-    grid-column: 1/-1;
+    grid-column: 2 / 4;
     grid-row: 2;
-    justify-self: start;
+    justify-self: end;
+    align-self: center;
   }
   .sheet .bd {
     padding: 16px;
