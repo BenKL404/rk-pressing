@@ -46,7 +46,10 @@ L'application doit être servie en **HTTPS** pour s'installer et marcher hors li
 2. Sur GitHub : *Settings → Pages → Source : GitHub Actions*.
 3. Chaque `git push` publie la nouvelle version sur `https://<compte>.github.io/rk-pressing/` (fichier `.github/workflows/pages.yml`).
 
-Avant chaque publication, augmentez `VERSION` dans `sw.js`. Le plan de test est dans [TESTS.md](TESTS.md).
+Avant chaque publication, augmentez `VERSION` dans `sw.js`. L'application va chercher
+son code sur le serveur à chaque ouverture et ne se rabat sur la copie gardée dans la
+tablette que si le réseau ne répond pas : une version publiée arrive donc dès la
+prochaine ouverture, sans manipulation. Le plan de test est dans [TESTS.md](TESTS.md).
 
 Autres hébergeurs possibles :
 

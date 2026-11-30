@@ -2427,6 +2427,33 @@ async function boot() {
       mark();
     }, fail);
 }
-if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+/* Mise à jour de l'application.
+   On demande au navigateur de vérifier s'il existe une nouvelle version au
+   démarrage, puis chaque fois qu'on revient sur l'application. Quand une
+   nouvelle version prend la main, on recharge l'écran — sauf si un dépôt est
+   en cours de saisie : on ne fait pas disparaître le travail d'un employé. */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const avaitDeja = !!navigator.serviceWorker.controller;
+  let rechargement = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!avaitDeja || rechargement) return;
+    const saisieEnCours = S.draft && (S.draft.lines.length || S.draft.client || S.draft.newc);
+    if (saisieEnCours) {
+      toast('Nouvelle version prête : elle s’installera à la prochaine ouverture.');
+      return;
+    }
+    rechargement = true;
+    location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      reg.update();
+      setInterval(() => reg.update(), 30 * 60e3);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update();
+      });
+    } catch (e) {}
+  });
+}
 boot();
