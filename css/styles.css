@@ -1747,37 +1747,91 @@ textarea.f {
 }
 @media (max-width: 760px) {
   :root {
-    --navh: calc(66px + env(safe-area-inset-bottom, 0px));
+    /* 1 px de filet + 6 px + 54 px d'onglet + 6 px */
+    --navh: calc(67px + env(safe-area-inset-bottom, 0px));
   }
+  /* Barre de navigation du bas, sur téléphone.
+     Le trait cyan collé en haut de l'onglet est remplacé par une pastille
+     derrière le pictogramme : c'est la forme qu'ont aujourd'hui Android et
+     iOS, et elle se repère mieux du coin de l'œil qu'un filet de 4 px.
+     Le fond est légèrement translucide et flouté, pour que le contenu qui
+     défile dessous reste deviné sans gêner la lecture. */
   .nav {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: var(--navy);
-    justify-content: space-around;
-    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+    inset: auto 0 0;
     z-index: 30;
-    gap: 0;
+    gap: 2px;
+    justify-content: space-between;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--navy) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid #ffffff22;
+    box-shadow: 0 -6px 22px rgba(4, 16, 31, 0.3);
+  }
+  .nav button {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 0 5px;
+    min-height: 54px;
+    border-radius: 12px;
+    color: #9fbdda;
+    transition: color 0.18s;
+  }
+  /* la pastille de l'onglet choisi */
+  .nav button::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: min(86%, 50px);
+    height: 28px;
+    border-radius: 999px;
+    background: var(--cyan);
+    opacity: 0;
+    transform: translateX(-50%) scale(0.72);
+    transition:
+      opacity 0.18s,
+      transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* La règle du trait cyan de l'affichage large est plus spécifique que
+     « .nav button::after » : on remet ici chacune de ses propriétés, sinon
+     elle reprend la main et la pastille s'affiche comme une barre décalée. */
+  .nav button.on::after {
+    left: 50%;
+    right: auto;
+    top: 4px;
+    bottom: auto;
+    width: min(86%, 50px);
+    height: 28px;
+    border-radius: 999px;
+    background: var(--cyan);
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .nav button.on {
+    color: #fff;
+  }
+  .nav svg,
+  .nav span {
+    position: relative;
+    z-index: 1;
+  }
+  .nav svg {
+    width: 21px;
+    height: 21px;
   }
   .nav span {
     display: inline;
     font-size: 10.5px;
-  }
-  .nav button {
-    flex-direction: column;
-    gap: 2px;
-    padding: 6px 1px;
-    flex: 1;
-    min-height: 58px;
-  }
-  .nav svg {
-    width: 22px;
-    height: 22px;
-  }
-  .nav button.on::after {
-    top: 0;
-    bottom: auto;
+    font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .top {
     justify-content: space-between;
@@ -1825,6 +1879,23 @@ textarea.f {
     padding: 0 16px;
   }
 }
+/* Petits téléphones : sept onglets dans 360 px. On resserre la barre et le
+   texte plutôt que de couper « Réglages » au milieu. */
+@media (max-width: 400px) {
+  .nav {
+    gap: 1px;
+    padding: 5px 3px calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+  .nav span {
+    font-size: 9.5px;
+    letter-spacing: -0.01em;
+  }
+  .nav svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 @media (max-width: 600px) {
   .pc-h {
     grid-template-columns: minmax(0, 1fr) auto auto;

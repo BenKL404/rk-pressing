@@ -109,7 +109,7 @@ Grave ? (bloque le travail / gênant / détail) :
 ## 5. Mettre à jour l'application pendant les tests (développeur)
 
 1. Modifier les fichiers.
-2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v8` → `rk-pressing-v9`.
+2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v9` → `rk-pressing-v10`.
 3. Publier (voir README, partie 2).
 4. Sur la tablette : fermer l'application et la rouvrir **une fois**. L'application
    demande la nouvelle version au serveur à chaque ouverture ; si un employé est en
