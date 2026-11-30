@@ -127,6 +127,8 @@ const S = {
   user: null, // la personne connectée : { nom, role }
   login: null, // connexion en cours : { sel, err, busy, why, need, next, back }
   pin: '',
+  menu: null, // liste déroulante ouverte (son identifiant)
+  cal: null, // calendrier ouvert, sur le mois 'AAAA-MM'
   showMonth: false,
 };
 const cfg = () => Object.assign({}, DEF, S.cfg || {});
@@ -389,6 +391,51 @@ function phList(where, li) {
   return (t && t.lines[li] && t.lines[li].ph) || [];
 }
 
+/* ---------- liste déroulante et calendrier, dessinés par l'application ----------
+   Les contrôles du navigateur ouvraient des panneaux qui ne ressemblaient à rien
+   du reste. Ceux-ci sont de vrais boutons : on garde donc le clavier (flèches,
+   Entrée, Échap) et les rôles ARIA que le système fournissait. */
+function dropdown(id, opts, cur, action, prefix = '') {
+  const open = S.menu === id;
+  const lab = (opts.find((o) => o[0] === cur) || opts[0] || ['', ''])[1];
+  return `<div class="sel${open ? ' open' : ''}" data-sel="${esc(id)}">
+    <button type="button" class="f selbtn" data-a="sel" data-v="${esc(id)}" aria-haspopup="listbox" aria-expanded="${open}"><span>${esc(lab)}</span><i class="chev"></i></button>
+    ${
+      open
+        ? `<div class="selmenu" role="listbox">${opts
+            .map(
+              ([v, l]) =>
+                `<button type="button" role="option" aria-selected="${v === cur}" class="${v === cur ? 'on' : ''}" data-a="${action}" data-v="${esc(prefix + v)}">${esc(l)}</button>`,
+            )
+            .join('')}</div>`
+        : ''
+    }
+  </div>`;
+}
+
+const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+function calPanel() {
+  const td = today(),
+    ym = S.cal,
+    [y, m] = ym.split('-').map(Number);
+  const nb = new Date(y, m, 0).getDate();
+  const decal = (new Date(y, m - 1, 1).getDay() + 6) % 7; // la semaine commence le lundi
+  const nom = new Date(y, m - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const cases = [];
+  for (let i = 0; i < decal; i++) cases.push('<span></span>');
+  for (let d = 1; d <= nb; d++) {
+    const j = ym + '-' + String(d).padStart(2, '0');
+    cases.push(
+      `<button type="button" class="${j === S.day ? 'on' : ''}${j === td ? ' td' : ''}" data-a="cal-pick" data-v="${j}" ${j > td ? 'disabled' : ''} ${j === S.day ? 'aria-current="date"' : ''} aria-label="${dLong(j)}">${d}</button>`,
+    );
+  }
+  return `<div class="calmenu" role="dialog" aria-label="Choisir une date">
+    <div class="calhead"><button type="button" data-a="cal-m" data-v="-1" aria-label="Mois précédent">‹</button><b>${esc(nom)}</b><button type="button" data-a="cal-m" data-v="1" aria-label="Mois suivant" ${ym >= td.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="calgrid">${JOURS.map((j) => `<span>${j}</span>`).join('')}${cases.join('')}</div>
+    <div class="calfoot"><button type="button" class="link" data-a="cal-today">Aujourd’hui</button></div>
+  </div>`;
+}
+
 /* ---------- rendu ---------- */
 function typing() {
   const a = document.activeElement;
@@ -450,9 +497,18 @@ function render(force) {
     clearTimeout(enterT);
     enterT = setTimeout(() => m.classList.remove('enter'), 900); if (lastView && !S.modal) $('#main').focus({ preventScroll: true }); document.title = (NAV.find((n) => n[0] === S.view) || [, ''])[1] + ' · RK GROUP Pressing'; lastView = S.view; }
   lastModal = key;
+
+  /* À l'ouverture d'un panneau, on place le focus sur le choix courant, comme le
+     faisaient les contrôles du navigateur. Changer de mois ne le redéplace pas. */
+  const ouvert = S.menu || (S.cal ? 'cal' : '');
+  if (ouvert && ouvert !== lastOpen) {
+    const el = $('.sel.open .selmenu .on') || $('.sel.open .calgrid .on') || $('.sel.open .selmenu button') || $('.sel.open .calgrid button:not(:disabled)');
+    if (el) el.focus({ preventScroll: true });
+  }
+  lastOpen = ouvert;
 }
 let enterT = 0;
-let lastFocus = null, lastModal = '', lastView = '';
+let lastFocus = null, lastModal = '', lastView = '', lastOpen = '';
 function banner() {
   const b = [];
   if (S.dberr) b.push('Les données de cette tablette sont inaccessibles. Rechargez la page.');
@@ -1103,13 +1159,15 @@ function vCaisse() {
   if (!S.nd) S.nd = { cat: CATS[0], desc: '', m: '', mode: c.modes[0] || 'Espèces' };
   const estAujourdhui = day >= today();
   return `<div class="head"><div>${ttl('La', 'caisse')}<p class="cap">${dLong(day)}</p></div>
-  <div class="dayp"><button class="daynav" data-a="day-prev" aria-label="Jour précédent">‹</button><input class="f" type="date" data-x="day" value="${day}" max="${today()}" aria-label="Choisir une date"><button class="daynav" data-a="day-next" aria-label="Jour suivant" ${estAujourdhui ? 'disabled' : ''}>›</button>${estAujourdhui ? '' : `<button class="chip mini" data-a="day-today">Aujourd’hui</button>`}</div></div>
+  <div class="dayp"><button class="daynav" data-a="day-prev" aria-label="Jour précédent">‹</button>
+  <div class="sel cal${S.cal ? ' open' : ''}"><button type="button" class="f selbtn" data-a="cal" aria-haspopup="dialog" aria-expanded="${!!S.cal}"><span>${frDate(day)}</span><i class="cali"></i></button>${S.cal ? calPanel() : ''}</div>
+  <button class="daynav" data-a="day-next" aria-label="Jour suivant" ${estAujourdhui ? 'disabled' : ''}>›</button>${estAujourdhui ? '' : `<button class="chip mini" data-a="day-today">Aujourd’hui</button>`}</div></div>
   <div class="band"><div><span>Argent reçu</span><b>${fmt(T('a'))}</b></div><div><span>Dépenses</span><b>${fmt(T('d'))}</b></div><div><span>Différence</span><b>${fmt(T('n'))}</b></div></div>
   <div class="two blk"><section><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
    ${pays.length ? `<h3 class="sh" style="margin-top:22px">Détail <small>${plur(pays.length, 'paiement')}</small></h3><div class="scroll"><table class="tbl"><tbody>${pays.map((p) => `<tr><td>N° ${esc(p.t.num)}</td><td>${esc(p.t.client?.nom)}</td><td>${esc(p.mode)}</td><td class="r">${fmt(p.m)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
   <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big save" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
   <section class="blk"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
-   <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><span class="selw"><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
+   <div class="grid" style="margin-top:6px"><div><label class="l" id="lcat">C’est pour quoi ?</label>${dropdown('ncat', CATS.map((x) => [x, x]), S.nd.cat, 'nd-cat')}</div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
    <label class="l">Payé en</label><div class="chips">${c.modes.map((x) => `<button class="chip ${S.nd.mode === x ? 'on' : ''}" aria-pressed="${S.nd.mode === x ? 'true' : 'false'}" data-a="nd-mode" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class="btn alt big" style="margin-top:14px" data-a="add-dep">Ajouter la dépense</button></section>
   ${S.showMonth && !locked() ? month(day, ym) : `<section><h2 class="sh">Chiffres du mois</h2><button class="btn ghost" data-a="month">${ico(LOCK)} Voir les chiffres du mois (gérant)</button></section>`}`;
 }
@@ -1209,7 +1267,7 @@ function eqHtml() {
       .map(
         (m, i) => `<div class="erow">
       <input class="f" data-ei="${i}" data-ek="nom" value="${esc(m.nom)}" aria-label="Nom de la personne" placeholder="Écrivez le prénom de la personne" autocomplete="off">
-      <span class="selw"><select class="f" data-ei="${i}" data-ek="role" aria-label="Rôle de ${esc(m.nom || 'cette personne')}"><option value="employe" ${m.role === 'employe' ? 'selected' : ''}>Employé</option><option value="gerant" ${m.role === 'gerant' ? 'selected' : ''}>Gérant</option></select></span>
+      ${dropdown('role' + i, [['employe', 'Employé'], ['gerant', 'Gérant']], m.role, 'e-role', i + '|')}
       <input class="f" data-ei="${i}" data-ek="code" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" value="${esc(m.code)}" aria-label="Code de ${esc(m.nom || 'cette personne')}" placeholder="${m.hash ? 'Laissez vide pour garder son code' : 'Choisissez un code à 4 chiffres'}">
       <button class="xbtn" data-a="e-rm" data-v="${i}" aria-label="Retirer ${esc(m.nom || 'cette personne')} de l’équipe">×</button>
       ${m.hash ? `<button class="chip mini erow-off ${m.off ? 'on' : ''}" data-a="e-off" data-v="${i}" aria-pressed="${m.off ? 'true' : 'false'}">${m.off ? '✓ Son code sera retiré' : 'Retirer son code'}</button>` : ''}
@@ -1417,6 +1475,8 @@ async function act(a, v) {
     case 'go':
       S.view = v;
       S.modal = null;
+      S.menu = null;
+      S.cal = null;
       S.q = '';
       if (v === 'reglages') S.ed = null;
       if (v === 'retrait') S.ret = { id: null, q: '', amt: 0, mode: '' };
@@ -1901,6 +1961,42 @@ async function act(a, v) {
         toast(errMsg(e), true);
       }
       break;
+    case 'sel':
+      S.menu = S.menu === v ? null : v;
+      S.cal = null;
+      break;
+    case 'nd-cat':
+      S.nd.cat = v;
+      S.menu = null;
+      break;
+    case 'e-role': {
+      const [i, r] = v.split('|');
+      S.ed.equipe[+i].role = r === 'gerant' ? 'gerant' : 'employe';
+      S.menu = null;
+      $('#eq').innerHTML = eqHtml();
+      return;
+    }
+    case 'cal':
+      S.cal = S.cal ? null : S.day.slice(0, 7);
+      S.menu = null;
+      break;
+    case 'cal-m': {
+      const [y, m] = S.cal.split('-').map(Number);
+      const ym = iso(new Date(y, m - 1 + +v, 15)).slice(0, 7);
+      if (ym <= today().slice(0, 7)) S.cal = ym;
+      break;
+    }
+    case 'cal-pick':
+      if (v > today()) break;
+      S.day = v;
+      S.cx = null;
+      S.cal = null;
+      break;
+    case 'cal-today':
+      S.day = today();
+      S.cx = null;
+      S.cal = null;
+      break;
     case 'day-prev':
     case 'day-next': {
       const d = addDays(S.day, a === 'day-next' ? 1 : -1);
@@ -2057,6 +2153,13 @@ async function act(a, v) {
 }
 document.addEventListener('click', (e) => {
   dernierGeste = Date.now();
+  /* Un clic en dehors d'un panneau le referme, comme le faisaient les
+     contrôles du navigateur. */
+  if ((S.menu || S.cal) && !e.target.closest('.sel')) {
+    S.menu = null;
+    S.cal = null;
+    if (!e.target.closest('[data-a]')) render(true);
+  }
   if (e.target.id === 'ov') {
     if (['done', 'login'].includes(S.modal?.k)) return;
     S.modal = S.modal?.back || null;
@@ -2080,6 +2183,22 @@ document.addEventListener('keydown', (e) => {
   const surClavier = S.modal && S.modal.k === 'login' && S.login && (S.login.sel != null || /^code/.test(S.login.etape || ''));
   if (surClavier && /^[0-9]$/.test(e.key)) { act('pin', e.key); return; }
   if (surClavier && e.key === 'Backspace') { act('pin', 'c'); return; }
+  if ((S.menu || S.cal) && !S.modal && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    const items = [...document.querySelectorAll('.sel.open .selmenu button, .sel.open .calgrid button:not(:disabled)')];
+    if (items.length) {
+      e.preventDefault();
+      const i = items.indexOf(document.activeElement);
+      const pas = e.key === 'ArrowDown' ? 1 : -1;
+      items[i < 0 ? (pas > 0 ? 0 : items.length - 1) : (i + pas + items.length) % items.length].focus();
+      return;
+    }
+  }
+  if (e.key === 'Escape' && (S.menu || S.cal) && !S.modal) {
+    S.menu = null;
+    S.cal = null;
+    render(true);
+    return;
+  }
   if (e.key === 'Escape' && S.modal && !['done', 'login'].includes(S.modal.k)) {
     S.modal = S.modal.back || null;
     render(true);
@@ -2192,12 +2311,6 @@ document.addEventListener('change', (e) => {
     t.value = '';
     addPhotos(w, +li, files);
     return;
-  }
-  if (t.dataset.x === 'day') {
-    S.day = t.value || today();
-    S.cx = null;
-    t.blur();
-    render(true);
   }
   if (t.dataset.x === 'nd') S.nd[t.dataset.k] = t.value;
 });
