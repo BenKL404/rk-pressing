@@ -2,6 +2,7 @@
    Structure : calculs → données → photos → rendu des écrans → actions → démarrage. */
 import { openStore } from './store.js';
 import { DEFAULT_CONFIG } from './defaults.js';
+import { donneesDemo } from './demo.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) =>
@@ -1256,11 +1257,20 @@ function vReglages() {
   <section class="blk"><h2 class="sh">Équipe et accès <small>qui peut faire quoi</small></h2>
    <p class="mute" style="margin-bottom:12px">Chaque personne ouvre l’application avec <b>son code à 4 chiffres</b> : sans code, elle ne peut pas se connecter. Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
    <div id="eq">${eqHtml()}</div><button class="btn ghost" data-a="e-add">+ Ajouter une personne</button></section>
+  <section class="blk"><h2 class="sh">Essayer l’application <small>données inventées</small></h2>
+   <p class="mute" style="margin-bottom:12px">Remplit l’application avec des clients, des tickets et des dépenses inventés, pour se faire la main avant de travailler pour de vrai. Chaque élément ajouté est marqué : le bouton « Retirer » les enlève tous, et ne touche à rien d’autre.</p>
+   <div class="btns">${nbDemo() ? `<button class="btn ghost" data-a="ask-demo-rm">Retirer les données d’essai (${nbDemo()} éléments)</button>` : `<button class="btn alt" data-a="ask-demo-add">Ajouter des données d’essai</button>`}</div></section>
   <div class="two"><section><h2 class="sh">Sauvegarde complète</h2><p class="mute" style="margin-bottom:12px">Les données et les photos sont enregistrées <b>sur cette tablette uniquement</b>. Téléchargez une sauvegarde chaque semaine et gardez-la ailleurs (clé USB, e-mail, Google Drive).</p>
    <div class="btns"><button class="btn big" data-a="backup">Télécharger la sauvegarde</button><label class="btn big ghost">Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden data-restore="1"></label></div></section>
   <section><h2 class="sh">Export pour Excel</h2><p class="mute" style="margin-bottom:12px">Fichiers CSV qui s’ouvrent dans Excel.</p>
    <div class="btns"><button class="btn ghost" data-a="exp" data-v="tickets">Tickets</button><button class="btn ghost" data-a="exp" data-v="articles">Vêtements</button><button class="btn ghost" data-a="exp" data-v="clients">Clients</button><button class="btn ghost" data-a="exp" data-v="depenses">Dépenses</button></div></section></div>`;
 }
+/* Combien d'éléments d'essai sont présents ? */
+const nbDemo = () =>
+  S.tickets.filter((x) => x.demo).length +
+  S.clients.filter((x) => x.demo).length +
+  S.deps.filter((x) => x.demo).length;
+
 function eqHtml() {
   return (
     S.ed.equipe
@@ -2117,6 +2127,71 @@ async function act(a, v) {
         toast('Réglages enregistrés');
       } catch (er) {
         toast(errMsg(er), true);
+      }
+      break;
+    }
+    /* données d'essai */
+    case 'ask-demo-add':
+      S.modal = {
+        k: 'confirm',
+        title: 'Ajouter des données d’essai ?',
+        text: 'Des clients, des tickets et des dépenses inventés seront ajoutés pour vous entraîner. Ils sont marqués et pourront être retirés d’un seul bouton.',
+        ok: 'demo-add',
+        okl: 'Oui, ajouter',
+        v: '',
+      };
+      break;
+    case 'demo-add': {
+      S.modal = null;
+      try {
+        toast('Création des données d’essai…');
+        const d = donneesDemo({
+          cfg,
+          today,
+          addDays,
+          uid,
+          premierNum: nextNum(),
+          premierCode: Math.max(0, ...S.clients.map((k) => parseInt(digits(k.code), 10) || 0)) + 1,
+        });
+        for (const k of d.clients) await put('clients', k);
+        for (const t of d.tickets) await put('tickets', t);
+        for (const x of d.depenses) await put('depenses', x);
+        for (const c0 of d.caisse) {
+          S.caisse[c0.date] = c0;
+          if (DB) await DB.collection('caisse').doc(c0.date).set(c0);
+        }
+        S.cx = null;
+        toast(d.tickets.length + ' tickets et ' + d.clients.length + ' clients d’essai ajoutés');
+      } catch (e) {
+        toast(errMsg(e), true);
+      }
+      break;
+    }
+    case 'ask-demo-rm':
+      S.modal = {
+        k: 'confirm',
+        title: 'Retirer les données d’essai ?',
+        text: 'Seuls les clients, tickets et dépenses inventés seront effacés. Vos vraies données ne sont pas touchées.',
+        ok: 'demo-rm',
+        okl: 'Oui, retirer',
+        v: '',
+      };
+      break;
+    case 'demo-rm': {
+      S.modal = null;
+      try {
+        for (const t of S.tickets.filter((x) => x.demo)) await del('tickets', t.id);
+        for (const k of S.clients.filter((x) => x.demo)) await del('clients', k.id);
+        for (const x of S.deps.filter((y) => y.demo)) await del('depenses', x.id);
+        for (const [jour, o] of Object.entries(S.caisse)) {
+          if (!o || !o.demo) continue;
+          delete S.caisse[jour];
+          if (DB) await DB.collection('caisse').doc(jour).delete();
+        }
+        S.cx = null;
+        toast('Données d’essai retirées');
+      } catch (e) {
+        toast(errMsg(e), true);
       }
       break;
     }

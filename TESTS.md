@@ -18,6 +18,12 @@ On ne jette pas le cahier tant que les tests ne sont pas validés.
 - [ ] Fermer la session, puis rouvrir l'application : le code doit être redemandé.
 - [ ] Couper le Wi-Fi / les données, fermer et rouvrir l'application : elle doit s'ouvrir quand même.
 
+> 💡 Pour se faire la main **avant** de commencer : *Réglages → Essayer l'application →
+> Ajouter des données d'essai*. L'application se remplit de clients, de tickets et de
+> dépenses inventés, qui couvrent tous les cas (en cours, en retard, prêt, oublié, remis,
+> impayé). Le même écran les retire ensuite d'un seul bouton, sans toucher aux vraies
+> données. **À faire avant le premier vrai dépôt.**
+
 > ⚠️ Les données restent **dans cette tablette uniquement**. Ne pas vider les données de Chrome
 > et ne pas désinstaller l'application pendant les tests.
 
@@ -109,7 +115,7 @@ Grave ? (bloque le travail / gênant / détail) :
 ## 5. Mettre à jour l'application pendant les tests (développeur)
 
 1. Modifier les fichiers.
-2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v9` → `rk-pressing-v10`.
+2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v11` → `rk-pressing-v12`.
 3. Publier (voir README, partie 2).
 4. Sur la tablette : fermer l'application et la rouvrir **une fois**. L'application
    demande la nouvelle version au serveur à chaque ouverture ; si un employé est en
