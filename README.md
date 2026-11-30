@@ -2,7 +2,7 @@
 
 Application tactile pour gérer le pressing RK GROUP (Amadahomé, Lomé) sur une tablette :
 dépôts guidés en 5 étapes avec photos des vêtements, retraits avec encaissement, reçus WhatsApp,
-caisse du jour, clients, tarifs et code gérant.
+caisse du jour, clients, tarifs, et comptes de l'équipe avec deux niveaux d'accès.
 
 C'est une **application web installable (PWA)** : HTML, CSS et JavaScript simples, **sans serveur ni base de données à installer**.
 Les données sont enregistrées **dans la tablette** (IndexedDB du navigateur) et l'application fonctionne **sans internet**
@@ -92,7 +92,7 @@ rk-pressing/
 | Données | `put()` / `del()` vers `store.js` |
 | Photos | `shrink()` réduit la photo à 1600 px, `addPhotos()` |
 | Écrans | `vAccueil`, `vDepot` (5 étapes `sClient`…`sSum`), `vRetrait`, `vTickets`, `vClients`, `vCaisse`, `vReglages` |
-| Fenêtres | fiche ticket, client, photo, confirmation, code gérant, « Qui est au comptoir ? », écrans ✓ |
+| Fenêtres | fiche ticket, client, photo, confirmation, connexion (choix de la personne puis code), écrans ✓ |
 | Actions | `act(action, valeur)` : chaque bouton porte `data-a="action"` et `data-v="valeur"` |
 | Démarrage | `boot()` : ouvre le stockage, crée les réglages par défaut, écoute les données |
 
@@ -102,7 +102,7 @@ L'interface est reconstruite à chaque changement (`render()`), sans framework.
 
 | Collection | Contenu |
 |---|---|
-| `config/main` | nom, adresse, téléphones, tarifs, délais, suppléments, équipe, modes de paiement, code gérant |
+| `config/main` | nom, adresse, téléphones, tarifs, délais, suppléments, équipe (nom, rôle, empreinte du code), modes de paiement |
 | `tickets/<id>` | numéro, dates, client, vêtements (`lines` : article, prix, quantité, couleur, état, photos), options, total, paiements (`pay`), statut `encours` → `pret` → `livre` |
 | `clients/<id>` | code, nom, téléphone, quartier, repère, type |
 | `depenses/<id>` | date, catégorie, détail, montant, mode |
@@ -115,7 +115,7 @@ Les photos sont dans un magasin séparé (`blobs`) et les vêtements gardent seu
 - **Plusieurs tablettes ou téléphones qui partagent les mêmes données** : réécrire uniquement `js/store.js`
   avec un service en ligne (Firebase Firestore + Storage, Supabase, ou votre serveur) en gardant les mêmes fonctions
   (`doc`, `collection`, `orderBy`, `limit`, `onSnapshot`, `set`, `delete`, `assets.upload`…). `app.js` n'a pas à changer.
-- **Comptes employés** : à ajouter avec l'authentification du service choisi (le code gérant actuel est une simple protection locale, pas une sécurité).
+- **Comptes employés** : les comptes sont pour l'instant locaux à la tablette. Avec un serveur, ils passeraient à l'authentification du service choisi.
 - **Imprimante à tickets** (Bluetooth / ESC-POS) et **étiquettes numérotées ou code-barres**.
 - **Envoi automatique** des messages WhatsApp ou SMS (API WhatsApp Business, fournisseur SMS).
 - **Mise à jour** : après chaque modification publiée, changez `VERSION` dans `sw.js` (ex. `rk-pressing-v2`) pour que les tablettes récupèrent la nouvelle version.

@@ -30,7 +30,13 @@ export const DEFAULT_CONFIG = {
   jab: 30,       // ticket « oublié » après X jours prêt
   start: 1000,   // premier numéro de ticket = start + 1
 
-  equipe: ['Gérant', 'Employé 1'],
+  // L'équipe : un nom, un rôle ('gerant' ou 'employe') et, plus tard, un code
+  // à 4 chiffres choisi dans Réglages. Le code n'est jamais enregistré en clair :
+  // seules une graine (salt) et une empreinte (hash) sont gardées.
+  equipe: [
+    { nom: 'Gérant', role: 'gerant', salt: '', hash: '' },
+    { nom: 'Employé 1', role: 'employe', salt: '', hash: '' },
+  ],
+
   modes: ['Espèces', 'T-Money', 'Flooz'],
-  pin: '',       // code gérant (4 chiffres), vide = pas de code
 };

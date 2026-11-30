@@ -11,7 +11,9 @@ On ne jette pas le cahier tant que les tests ne sont pas validés.
 - [ ] Menu ⋮ → **Installer l'application** (ou « Ajouter à l'écran d'accueil »).
 - [ ] Ouvrir l'application depuis l'icône RK sur l'écran d'accueil.
 - [ ] **Réglages** : vérifier les prix, les délais, l'équipe, les modes de paiement.
-- [ ] **Réglages** : choisir un code gérant à 4 chiffres. Le noter dans un endroit sûr.
+- [ ] **Réglages → Équipe et accès** : écrire le nom de chaque personne, choisir son rôle
+      (**Gérant** ou **Employé**) et lui donner un code à 4 chiffres. Noter les codes dans un endroit sûr.
+- [ ] Fermer la session, puis rouvrir l'application : l'écran de connexion doit demander qui travaille.
 - [ ] Couper le Wi-Fi / les données, fermer et rouvrir l'application : elle doit s'ouvrir quand même.
 
 > ⚠️ Les données restent **dans cette tablette uniquement**. Ne pas vider les données de Chrome
@@ -37,7 +39,7 @@ Cochez quand c'est fait. Si quelque chose ne va pas, remplissez une fiche (parti
 ### B. Atelier
 - [ ] Ouvrir un ticket → « Les vêtements sont prêts ».
 - [ ] « Prévenir le client sur WhatsApp » : message correct ?
-- [ ] « Annuler la dernière étape » (code gérant demandé ?).
+- [ ] « Annuler la dernière étape » (la connexion gérant est-elle demandée ?).
 
 ### C. Retrait
 - [ ] Retrouver un ticket par son **numéro**.
@@ -53,7 +55,11 @@ Cochez quand c'est fait. Si quelque chose ne va pas, remplissez une fiche (parti
 - [ ] Comparer avec le cahier papier : mêmes totaux ?
 
 ### E. Gérant
-- [ ] Les employés ne peuvent pas ouvrir Réglages, supprimer un ticket ou faire une remise sans le code.
+- [ ] Connecté en **Employé** : impossible d'ouvrir Réglages, de supprimer un ticket, de faire une remise
+      ou de voir les chiffres du mois sans ouvrir une session gérant.
+- [ ] Après avoir donné le code gérant, l'action demandée repart toute seule.
+- [ ] Trois codes faux de suite : l'application fait attendre avant un nouvel essai.
+- [ ] Le gérant laisse la tablette 10 minutes sans y toucher : sa session se ferme toute seule.
 - [ ] Voir les chiffres du mois.
 - [ ] **Télécharger la sauvegarde** et l'envoyer par e-mail / WhatsApp à soi-même.
 
@@ -100,7 +106,7 @@ Grave ? (bloque le travail / gênant / détail) :
 ## 5. Mettre à jour l'application pendant les tests (développeur)
 
 1. Modifier les fichiers.
-2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v3` → `rk-pressing-v4`.
+2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v5` → `rk-pressing-v6`.
 3. Publier (voir README, partie 2).
 4. Sur la tablette : fermer complètement l'application, la rouvrir **deux fois**.
    Les données ne sont pas touchées par une mise à jour.

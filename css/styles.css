@@ -295,6 +295,11 @@ main.wz {
   text-decoration: none;
   text-align: center;
 }
+.btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 .btn.alt {
   background: var(--cyan);
   color: #fff;
@@ -395,10 +400,13 @@ textarea.f {
   min-height: 48px;
   font-size: 16px;
 }
-.f:focus {
+/* Un seul anneau de focus sur les champs : la bordure devient cyan et un
+   mince halo l'accompagne. Pas d'outline en plus, sinon on voit deux cadres. */
+.f:focus,
+.f:focus-visible {
   outline: none;
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 25%, transparent);
+  border-color: var(--cyandk);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 45%, transparent);
 }
 .l {
   display: block;
@@ -1239,6 +1247,36 @@ textarea.f {
   gap: 8px;
   margin-bottom: 8px;
 }
+/* une ligne de l'équipe : nom, rôle, code, retrait */
+.erow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr) 48px;
+  gap: 8px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.erow-off {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .erow {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+  .erow select,
+  .erow input[type='password'] {
+    grid-column: 1 / -1;
+  }
+}
+/* la liste des personnes, dans la fenêtre de connexion */
+.pick.who.on {
+  border-color: var(--cyan);
+  background: var(--tint);
+}
+.pad button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .banner {
   padding: 14px 18px;
   margin-bottom: 18px;
@@ -1526,14 +1564,11 @@ textarea.f {
 }
 
 /* ---------- accessibilité ---------- */
+/* Boutons et cartes : un anneau fin, collé à l'élément. */
 :focus-visible {
-  outline: 3px solid var(--cyan);
-  outline-offset: 3px;
+  outline: 2px solid var(--cyandk);
+  outline-offset: 2px;
   border-radius: 6px;
-}
-.f:focus-visible {
-  outline: 3px solid var(--cyan);
-  outline-offset: 1px;
 }
 .sr-only {
   position: absolute !important;
@@ -1576,6 +1611,11 @@ button:disabled,
   }
 }
 @media (forced-colors: active) {
+  :focus-visible,
+  .f:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
   .chip.on,
   .art.on,
   .opt.on,
@@ -1672,9 +1712,8 @@ button:disabled,
 .act:focus-visible,
 .crow:focus-visible,
 .art:focus-visible {
-  outline: 3px solid var(--cyan);
+  outline: 2px solid var(--cyandk);
   outline-offset: 2px;
-  border-color: var(--ink);
 }
 .pick { border-radius: 6px; min-height: 72px; }
 .pick span { color: var(--mute); }

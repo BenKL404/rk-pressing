@@ -72,9 +72,8 @@ const DEF = {
   fLiv: 0,
   jab: 30,
   start: 1000,
-  equipe: ['Gérant'],
+  equipe: [{ nom: 'Gérant', role: 'gerant', salt: '', hash: '' }],
   modes: ['Espèces', 'T-Money', 'Flooz'],
-  pin: '',
 };
 const HANGER = 'M12 6.5a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6v.4l-8.6 5.8c-.9.6-.5 1.7.5 1.7h16.2c1 0 1.4-1.1.5-1.7L12 10.5';
 const BAG = 'M5 9h14l-1.5 11h-11zM9 9V7a3 3 0 0 1 6 0v2M9.5 14.5l2 2 3.5-4';
@@ -125,10 +124,10 @@ const S = {
   up: 0,
   purl: {},
   ret: { id: null, q: '', amt: 0, mode: '' },
-  unlock: 0,
+  user: null, // la personne connectée : { nom, role }
+  login: null, // connexion en cours : { sel, err, busy, why, need, next, back }
   pin: '',
   showMonth: false,
-  askedWho: false,
 };
 const cfg = () => Object.assign({}, DEF, S.cfg || {});
 const lsGet = (k) => {
@@ -143,13 +142,85 @@ const lsSet = (k, v) => {
     localStorage.setItem(k, v);
   } catch (e) {}
 };
-const who = () => {
-  const e = cfg().equipe;
-  const w = lsGet('rk-par');
-  return e.includes(w) ? w : e[0] || '';
-};
+
+/* ---------- comptes et accès ----------
+   Chaque personne de l'équipe a un nom, un rôle et, si on le souhaite, un code
+   à 4 chiffres. Deux rôles seulement :
+     employé : dépôts, retraits, tickets, clients, caisse du jour ;
+     gérant  : tout cela, plus les réglages, les remises, les suppressions,
+               l'annulation d'une étape ou d'un paiement et les chiffres du mois.
+   Le code n'est pas enregistré tel quel : la tablette ne garde qu'une empreinte. */
+const member = (m) =>
+  typeof m === 'string'
+    ? { nom: m, role: 'employe', salt: '', hash: '' }
+    : {
+        nom: String(m?.nom || '').trim(),
+        role: m?.role === 'gerant' ? 'gerant' : 'employe',
+        salt: m?.salt || '',
+        hash: m?.hash || '',
+      };
+const team = () => (cfg().equipe || []).map(member).filter((m) => m.nom);
+const ROLE = { gerant: 'Gérant', employe: 'Employé' };
+const who = () => (S.user && S.user.nom) || '';
+/* Tant qu'aucun gérant n'est enregistré, la personne connectée a tous les droits :
+   sans cela, personne ne pourrait créer le premier gérant. */
+const aucunGerant = () => !team().some((m) => m.role === 'gerant');
+const isGerant = () => !!S.user && (S.user.role === 'gerant' || aucunGerant());
 const src = (id) => S.purl[id] || (AS && AS.url(id)) || '';
-const locked = () => !!cfg().pin && Date.now() > S.unlock;
+/* « verrouillé » veut dire : la personne connectée n'est pas gérante. */
+const locked = () => !isGerant();
+
+const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+const canHash = () => !!(globalThis.crypto && crypto.subtle && crypto.subtle.deriveBits);
+const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(12)));
+async function hashCode(code, salt) {
+  if (!canHash()) return 'clair:' + salt + ':' + code; // page ouverte sans https
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(code)), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 120000, hash: 'SHA-256' },
+    k,
+    256,
+  );
+  return hex(bits);
+}
+/* comparaison à durée constante : ne laisse pas deviner le code chiffre par chiffre */
+function sameHash(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+/* après plusieurs codes faux, il faut attendre : essayer les 10 000 combinaisons
+   devient impossible à la main */
+const PENALITE = [0, 0, 0, 0, 20e3, 45e3, 90e3, 180e3, 600e3];
+let attenteJusqua = 0;
+const attente = () => Math.max(0, Math.ceil((attenteJusqua - Date.now()) / 1000));
+function codeFaux() {
+  const n = (parseInt(lsGet('rk-faux'), 10) || 0) + 1;
+  lsSet('rk-faux', String(n));
+  const p = PENALITE[Math.min(n, PENALITE.length - 1)];
+  if (p) attenteJusqua = Date.now() + p;
+}
+function codeBon() {
+  attenteJusqua = 0;
+  lsSet('rk-faux', '0');
+}
+
+/* Le gérant ne reste pas connecté indéfiniment sur une tablette posée sur le comptoir. */
+const GERANT_INACTIF = 10 * 60e3;
+let dernierGeste = Date.now();
+function veilleGerant() {
+  if (isGerant() && Date.now() - dernierGeste > GERANT_INACTIF) {
+    S.user = null;
+    S.showMonth = false;
+    S.modal = { k: 'login' };
+    S.login = { sel: null, why: 'La session du gérant s’est fermée toute seule.' };
+    render(true);
+  }
+}
+setInterval(veilleGerant, 30e3);
 
 /* ---------- calculs ---------- */
 function calc(o) {
@@ -332,8 +403,10 @@ function render(force) {
       `<button data-a="go" data-v="${k}" class="${S.view === k ? 'on' : ''}" ${S.view === k ? 'aria-current="page"' : ''}>${ico(k === 'reglages' && locked() ? LOCK : p)}<span>${l}</span></button>`,
   ).join('');
   $('#hdr').innerHTML =
-    (c.pin && !locked() ? `<button class="whob lk" data-a="lock">${ico(LOCK)}<span>Verrouiller</span></button>` : '') +
-    `<button class="whob" data-a="who">${ico(USER)}<span>${esc(who())}</span></button>`;
+    (isGerant() && !aucunGerant()
+      ? `<button class="whob lk" data-a="logout" aria-label="Fermer la session du gérant">${ico(LOCK)}<span>Fermer</span></button>`
+      : '') +
+    `<button class="whob" data-a="switch">${ico(USER)}<span>${esc(who() || 'Connexion')}</span></button>`;
   const V = {
     accueil: vAccueil,
     depot: vDepot,
@@ -467,7 +540,7 @@ function vTickets() {
   ];
   return `<div class="head">${ttl('Les', 'tickets')}</div>
   <div class="chips" style="margin-bottom:14px">${fs.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" aria-pressed="${S.filter === k ? 'true' : 'false'}" data-a="filter" data-v="${k}">${l}</button>`).join('')}</div>
-  <input class="f" data-x="q" type="search" aria-label="Chercher un ticket" placeholder="Numéro du ticket, nom ou téléphone" value="${esc(S.q)}" autocomplete="off"><div style="margin:12px 0"></div><div id="list">${listHtml()}</div>`;
+  <input class="f" data-x="q" type="search" aria-label="Chercher un ticket" placeholder="Tapez le numéro du ticket, le nom ou le téléphone du client" value="${esc(S.q)}" autocomplete="off"><div style="margin:12px 0"></div><div id="list">${listHtml()}</div>`;
 }
 
 /* ---------- dépôt en étapes ---------- */
@@ -534,7 +607,7 @@ function sClient() {
       `<div><label class="l" for="nc-${k}">${l}</label><input class="f" id="nc-${k}" data-d="newc.${k}" value="${esc(D.newc[k])}" autocomplete="off" ${a}></div>`;
     return `<p class="q">Nouveau client</p><p class="qs">Seul le nom est obligatoire. Le numéro sert pour WhatsApp.</p><div class="grid">${f('nom', 'Nom et prénom *')}${f('tel', 'Téléphone', 'inputmode="tel"')}${f('quartier', 'Quartier')}${f('repere', 'Repère (pour la livraison)')}</div><button class="link" style="margin-top:16px" data-a="cl-cancel">← Chercher plutôt un client déjà enregistré</button>`;
   }
-  return `<p class="q">Qui est le client ?</p><p class="qs">Tapez son nom ou son numéro. S’il vient pour la première fois, touchez « Nouveau client ».</p><div class="csearch"><input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Nom ou téléphone" value="${esc(D.cq)}" autocomplete="off"><button class="btn alt" data-a="cl-new">+ Nouveau client</button></div><div id="cres">${cresHtml()}</div>`;
+  return `<p class="q">Qui est le client ?</p><p class="qs">Tapez son nom ou son numéro. S’il vient pour la première fois, touchez « Nouveau client ».</p><div class="csearch"><input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Tapez le nom ou le numéro du client" value="${esc(D.cq)}" autocomplete="off"><button class="btn alt" data-a="cl-new">+ Nouveau client</button></div><div id="cres">${cresHtml()}</div>`;
 }
 function sVet() {
   const D = S.draft,
@@ -554,7 +627,7 @@ function sVet() {
         l,
         i,
       ) => `<div class="pc"><div class="pc-h"><div><b>${esc(l.a)}</b></div><div class="step"><button data-a="q-" data-v="${i}" aria-label="Une pièce de moins">−</button><b aria-live="polite">${l.q}</b><button data-a="q+" data-v="${i}" aria-label="Une pièce de plus">+</button></div><b class="nowrap lt">${fmt(l.q * l.p)}</b><button class="xbtn" data-a="rm" data-v="${i}" aria-label="Enlever ${esc(l.a)}">×</button></div>
-    <div class="pc-d"><input class="f sm" data-li="${i}" data-lk="c" placeholder="Couleur, marque (facultatif)" aria-label="Couleur ou marque : ${esc(l.a)}" value="${esc(l.c)}" autocomplete="off"><div class="chips">${ETATS.map((e) => `<button class="chip mini ${l.e === e ? 'on' : ''}" aria-pressed="${l.e === e ? 'true' : 'false'}" data-a="etat" data-v="${i}|${esc(e)}">${e === 'RAS' ? 'Rien à signaler' : e}</button>`).join('')}</div>${AS || (l.ph || []).length ? `<div class="phs">${thumbs('d', i, l.ph)}${phBtn('d', i)}</div>` : ''}</div></div>`,
+    <div class="pc-d"><input class="f sm" data-li="${i}" data-lk="c" placeholder="Décrivez la couleur ou la marque, si c’est utile" aria-label="Couleur ou marque : ${esc(l.a)}" value="${esc(l.c)}" autocomplete="off"><div class="chips">${ETATS.map((e) => `<button class="chip mini ${l.e === e ? 'on' : ''}" aria-pressed="${l.e === e ? 'true' : 'false'}" data-a="etat" data-v="${i}|${esc(e)}">${e === 'RAS' ? 'Rien à signaler' : e}</button>`).join('')}</div>${AS || (l.ph || []).length ? `<div class="phs">${thumbs('d', i, l.ph)}${phBtn('d', i)}</div>` : ''}</div></div>`,
     )
     .join('');
   return `<p class="q">Quels vêtements ?</p><p class="qs">Touchez un vêtement une fois par pièce. 3 chemises = touchez 3 fois « Chemise ».</p><div class="tarif blk">${arts || '<p class="mute">Aucun article : ajoutez votre grille dans Réglages.</p>'}</div>
@@ -568,7 +641,7 @@ function sOpt() {
   return `<p class="q">Le client a-t-il besoin d’autre chose ?</p><p class="qs">Si non, touchez simplement « Suivant ».</p>
   ${o('express', 'Express', `Prêt en ${plur(+c.dExp, 'jour')} au lieu de ${+c.dNorm} · +${c.pExp} % sur le prix`)}${o('ram', 'Ramassage à domicile', +c.fRam ? `+${fmt(c.fRam)}` : 'On va chercher les vêtements chez le client')}${o('liv', 'Livraison à domicile', +c.fLiv ? `+${fmt(c.fLiv)}` : 'On rapporte les vêtements chez le client')}
   <label class="l">Remise ${locked() ? '(code gérant)' : ''}</label><div class="chips">${[0, 5, 10, 15, 20].map((r) => `<button class="chip ${+D.remise === r ? 'on' : ''}" aria-pressed="${+D.remise === r ? 'true' : 'false'}" data-a="remise" data-v="${r}">${r ? r + ' %' : 'Aucune'}</button>`).join('')}</div>
-  <label class="l" for="obs">Note pour l’atelier (facultatif)</label><textarea class="f" id="obs" data-d="obs" rows="2" placeholder="Ex. : mariage samedi, ne pas amidonner">${esc(D.obs)}</textarea>`;
+  <label class="l" for="obs">Note pour l’atelier (facultatif)</label><textarea class="f" id="obs" data-d="obs" rows="2" placeholder="Écrivez ici ce que l’atelier doit savoir sur ces vêtements">${esc(D.obs)}</textarea>`;
 }
 function sPay() {
   const D = S.draft,
@@ -580,7 +653,7 @@ function sPay() {
   return `<p class="q">Combien le client paie maintenant ?</p><p class="qs">Total à payer : <b>${fmt(t)}</b>. Le reste se paiera au retrait.</p>
   <div class="paybig">${o('all', 'Tout', fmt(t))}${o('half', 'La moitié', fmt(h))}${o('none', 'Rien', 'Il paiera au retrait')}</div>
   <button class="link" style="margin-top:14px" data-a="payk" data-v="other">Un autre montant</button>
-  ${D.payk === 'other' ? `<div style="max-width:320px"><label class="l" for="av">Montant payé maintenant</label><input class="f" id="av" type="number" inputmode="numeric" min="0" step="50" data-d="avance" value="${D.avance || ''}" placeholder="0"></div>` : ''}
+  ${D.payk === 'other' ? `<div style="max-width:320px"><label class="l" for="av">Montant payé maintenant</label><input class="f" id="av" type="number" inputmode="numeric" min="0" step="50" data-d="avance" value="${D.avance || ''}" placeholder="Montant payé, en F CFA"></div>` : ''}
   ${D.payk && D.payk !== 'none' ? `<label class="l">Comment il paie ?</label><div class="chips">${c.modes.map((m) => `<button class="chip ${D.mode === m ? 'on' : ''}" aria-pressed="${D.mode === m ? 'true' : 'false'}" data-a="mode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>` : ''}`;
 }
 function sSum() {
@@ -729,7 +802,7 @@ function vRetrait() {
     c = cfg();
   if (!t)
     return `<div class="head">${ttl('Le client', 'récupère')}</div><p class="q">Quel est le numéro du ticket ?</p><p class="qs">Le numéro est sur le reçu WhatsApp du client. Vous pouvez aussi taper son nom ou son téléphone.</p>
-    <input class="f" data-x="rq" type="search" aria-label="Numéro du ticket, nom ou téléphone" inputmode="search" placeholder="Ex. : 1024, Kossi, 90 00 00 01" value="${esc(S.ret.q)}" autocomplete="off" style="font-size:22px;min-height:64px"><div id="rlist" style="margin-top:20px">${rlist()}</div>`;
+    <input class="f" data-x="rq" type="search" aria-label="Numéro du ticket, nom ou téléphone" inputmode="search" placeholder="Tapez le numéro du ticket, le nom ou le téléphone du client" value="${esc(S.ret.q)}" autocomplete="off" style="font-size:22px;min-height:64px"><div id="rlist" style="margin-top:20px">${rlist()}</div>`;
   const r = reste(t),
     k = t.client || {};
   const rows = t.lines
@@ -743,7 +816,7 @@ function vRetrait() {
   ${t.statut === 'livre' ? `<div class="bigwarn">Les vêtements ont déjà été rendus le ${frDate(t.dLivre)}. Le client vient payer ce qu’il doit.</div>` : ''}
   <div class="two"><section><h2 class="sh">1. Vérifiez les vêtements <small>${plur(pieces(t), 'pièce')}</small></h2>${rows}${t.obs ? `<p class="mute" style="margin-top:10px">Note : ${esc(t.obs)}</p>` : ''}</section>
   <section><h2 class="sh">2. Le paiement</h2><p class="mute" style="font-weight:700">Reste à payer</p><p class="reste" style="color:${r > 0 ? 'var(--bad)' : 'var(--ok)'}">${r > 0 ? fmt(r) : 'Déjà tout payé'}</p><p class="mute" style="margin:4px 0 6px">Total ${fmt(t.total)} · déjà payé ${fmt(paid(t))}</p>
-   ${r > 0 ? `<label class="l" for="ramt">Montant reçu</label><input class="f" id="ramt" type="number" inputmode="numeric" min="0" step="50" data-x="ramt" value="${S.ret.amt || ''}" placeholder="0" style="font-size:24px;min-height:64px"><label class="l">Comment il paie ?</label><div class="chips">${c.modes.map((m) => `<button class="chip ${S.ret.mode === m ? 'on' : ''}" aria-pressed="${S.ret.mode === m ? 'true' : 'false'}" data-a="ret-mode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>` : ''}
+   ${r > 0 ? `<label class="l" for="ramt">Montant reçu</label><input class="f" id="ramt" type="number" inputmode="numeric" min="0" step="50" data-x="ramt" value="${S.ret.amt || ''}" placeholder="Montant remis par le client, en F CFA" style="font-size:24px;min-height:64px"><label class="l">Comment il paie ?</label><div class="chips">${c.modes.map((m) => `<button class="chip ${S.ret.mode === m ? 'on' : ''}" aria-pressed="${S.ret.mode === m ? 'true' : 'false'}" data-a="ret-mode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>` : ''}
    <div id="retbtn" style="margin-top:22px">${retBtn(t)}</div></section></div>`;
 }
 
@@ -757,8 +830,7 @@ function modal() {
   if (m.k === 'client') return mClient();
   if (m.k === 'photo') return mPhoto();
   if (m.k === 'done') return mDone();
-  if (m.k === 'pin') return mPin();
-  if (m.k === 'who') return mWho();
+  if (m.k === 'login') return mLogin();
   if (m.k === 'confirm')
     return `<div class="sheet sm" role="alertdialog" aria-modal="true" aria-labelledby="mttl"><div class="mh"><h2 id="mttl">${esc(m.title)}</h2></div><div class="bd"><p style="margin-bottom:20px">${esc(m.text)}</p><div class="btns"><button class="btn red" data-a="${m.ok}" data-v="${esc(m.v)}">${esc(m.okl)}</button><button class="btn ghost" data-a="unconfirm">Non, annuler</button></div></div></div>`;
   return '';
@@ -773,15 +845,67 @@ function mDone() {
     <div class="btns"><a class="btn wa big" href="${esc(waLink(t.client.tel, receipt(t)))}" target="_blank" rel="noopener">Envoyer le reçu WhatsApp</a><button class="btn big" data-a="done-ok">OK, terminé</button></div></div></div>`;
   return `<div class="sheet sm" role="dialog" aria-modal="true"><div class="done">${ILL_DONE}<h2>${m.kind === 'paye' ? 'Paiement encaissé' : 'Vêtements rendus'}</h2><p class="num" style="font-size:40px">N° ${esc(t.num)}</p><p>${esc(t.client.nom)}${m.paid ? ` a payé <b>${fmt(m.paid)}</b>` : ''}.</p>${reste(t) > 0 ? `<p style="color:var(--bad);font-weight:800">Il doit encore ${fmt(reste(t))}.</p>` : '<p style="color:var(--ok);font-weight:800">Tout est payé.</p>'}<div class="btns"><button class="btn big" data-a="done-ok">OK, terminé</button></div></div></div>`;
 }
-function mPin() {
+function mLogin() {
+  const L = S.login || (S.login = { sel: null });
+  const list = team().filter((m) => (L.need === 'gerant' && !aucunGerant() ? m.role === 'gerant' : true));
+  const sel = L.sel != null ? list[L.sel] : null;
+  const fermable = !!S.user;
+  const titre = sel ? 'Votre code' : L.need === 'gerant' ? 'Accès gérant' : 'Connexion';
+  const sous = sel
+    ? esc(sel.nom) + ' · ' + ROLE[sel.role]
+    : esc(L.why || (L.need === 'gerant' ? 'Cette action est réservée au gérant.' : 'Touchez votre nom pour ouvrir votre session.'));
+  const head = `<div class="mh"><div><h2>${titre}</h2><p>${sous}</p></div>${
+    fermable ? '<button class="xbtn" data-a="login-cancel" aria-label="Annuler">×</button>' : ''
+  }</div>`;
+
+  if (!list.length)
+    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><p style="margin-bottom:18px">${
+      L.need === 'gerant'
+        ? 'Aucun gérant n’est enregistré. Demandez au responsable d’en ajouter un dans Réglages.'
+        : 'Aucune personne n’est enregistrée. Ajoutez l’équipe dans Réglages.'
+    }</p><div class="btns">${
+      fermable ? '<button class="btn" data-a="login-cancel">Retour</button>' : ''
+    }</div></div></div>`;
+
+  if (!sel) {
+    const dernier = lsGet('rk-qui');
+    const b = list
+      .map(
+        (m, i) =>
+          `<button class="pick who${m.nom === dernier ? ' on' : ''}" data-a="login-pick" data-v="${i}"><b>${esc(m.nom)}</b><span>${
+            ROLE[m.role]
+          }${m.hash ? ' · code demandé' : ' · sans code'}</span></button>`,
+      )
+      .join('');
+    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><div class="picks">${b}</div></div></div>`;
+  }
+
   const n = S.pin.length;
-  return `<div class="sheet sm" role="dialog" aria-modal="true"><div class="mh"><div><h2>Code gérant</h2><p>${esc(S.modal.why || 'Réservé au gérant')}</p></div><button class="xbtn" data-a="unconfirm" aria-label="Annuler">×</button></div><div class="bd">
-  <div class="dots" role="img" aria-label="${n} chiffre${n > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>${S.modal.err ? `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Code incorrect</p>` : ''}
-  <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-a="pin" data-v="${d}">${d}</button>`).join('')}<button class="s" data-a="pin" data-v="c" aria-label="Effacer le code">Effacer</button><button data-a="pin" data-v="0">0</button><button class="s" data-a="unconfirm">Annuler</button></div></div></div>`;
-}
-function mWho() {
-  const e = cfg().equipe;
-  return `<div class="sheet sm" role="dialog" aria-modal="true"><div class="mh"><div><h2>Qui est au comptoir ?</h2><p>Votre nom sera noté sur les dépôts.</p></div></div><div class="bd whos">${e.map((x) => `<button class="btn big ${x === who() ? '' : 'ghost'}" data-a="who-set" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+  const w = attente();
+  const touche = (d) => `<button data-a="pin" data-v="${d}" ${w ? 'disabled' : ''}>${d}</button>`;
+  return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd">
+  ${
+    canHash()
+      ? ''
+      : `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Ouvrez l’application par son adresse https pour que les codes soient protégés.</p>`
+  }
+  <div class="dots" role="img" aria-label="${n} chiffre${n > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3]
+    .map((i) => `<i class="${i < n ? 'on' : ''}"></i>`)
+    .join('')}</div>
+  ${
+    w
+      ? `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Trop de codes faux. Attendez ${w} seconde${
+          w > 1 ? 's' : ''
+        }.</p>`
+      : L.err
+        ? `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Code incorrect</p>`
+        : L.busy
+          ? `<p role="status" class="mute" style="text-align:center;margin:-6px 0 12px">Vérification…</p>`
+          : ''
+  }
+  <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(touche).join('')}<button class="s" data-a="pin" data-v="c" aria-label="Effacer le code">Effacer</button>${touche(
+    0,
+  )}<button class="s" data-a="login-back">Retour</button></div></div></div>`;
 }
 function mPhoto() {
   const m = S.modal,
@@ -874,7 +998,7 @@ const cfilter = () => {
 };
 function vClients() {
   return `<div class="head"><div>${ttl('Nos', 'clients')}<p class="cap">${plur(S.clients.length, 'client')}</p></div><button class="btn" data-a="cl-open" data-v="">+ Nouveau client</button></div>
-  <input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Nom ou téléphone" value="${esc(S.cq)}" autocomplete="off"><div id="clist" class="tarif" style="margin-top:10px">${clist(cfilter())}</div>`;
+  <input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Tapez le nom ou le numéro du client" value="${esc(S.cq)}" autocomplete="off"><div id="clist" class="tarif" style="margin-top:10px">${clist(cfilter())}</div>`;
 }
 function clist(m) {
   return m.length
@@ -947,9 +1071,9 @@ function vCaisse() {
   <div class="band"><div><span>Argent reçu</span><b>${fmt(T('a'))}</b></div><div><span>Dépenses</span><b>${fmt(T('d'))}</b></div><div><span>Différence</span><b>${fmt(T('n'))}</b></div></div>
   <div class="two blk"><section><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
    ${pays.length ? `<h3 class="sh" style="margin-top:22px">Détail <small>${plur(pays.length, 'paiement')}</small></h3><div class="scroll"><table class="tbl"><tbody>${pays.map((p) => `<tr><td>N° ${esc(p.t.num)}</td><td>${esc(p.t.client?.nom)}</td><td>${esc(p.mode)}</td><td class="r">${fmt(p.m)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
-  <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="0"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="0"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
+  <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
   <section class="blk"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
-   <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Ex. : lessive 10 kg"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="0"></div></div>
+   <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
    <label class="l">Payé en</label><div class="chips">${c.modes.map((x) => `<button class="chip ${S.nd.mode === x ? 'on' : ''}" aria-pressed="${S.nd.mode === x ? 'true' : 'false'}" data-a="nd-mode" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class="btn alt big" style="margin-top:14px" data-a="add-dep">Ajouter la dépense</button></section>
   ${S.showMonth && !locked() ? month(day, ym) : `<section><h2 class="sh">Chiffres du mois</h2><button class="btn ghost" data-a="month">${ico(LOCK)} Voir les chiffres du mois (gérant)</button></section>`}`;
 }
@@ -1021,23 +1145,41 @@ function ctlHtml() {
 function vReglages() {
   if (!S.ed) {
     S.ed = clone(cfg());
-    S.ed.equipeTxt = S.ed.equipe.join(', ');
+    S.ed.equipe = team().map((m) => ({ ...m, code: '', off: false }));
     S.ed.modesTxt = S.ed.modes.join(', ');
+    delete S.ed.pin;
   }
   const e = S.ed;
   const f = (k, l, t = 'text', x = '') =>
     `<div><label class="l" for="s-${k}">${l}</label><input class="f" id="s-${k}" data-s="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric"' : ''} value="${esc(e[k])}" ${x}></div>`;
   return `<div class="head">${ttl('Nos', 'réglages')}<button class="btn alt big" data-a="save-cfg">Enregistrer</button></div>
-  ${cfg().pin ? '' : `<div class="banner">Choisissez un code gérant (4 chiffres) pour que les employés ne puissent pas changer les prix ni supprimer des tickets.</div>`}
-  <div class="two blk"><section><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2><div id="tar">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button>
-   <h2 class="sh" style="margin-top:30px">Code gérant</h2>${f('pin', 'Code à 4 chiffres (laisser vide = pas de code)', 'text', 'inputmode="numeric" maxlength="4" autocomplete="off"')}</section>
+  ${aucunGerant() ? `<div class="banner">Personne n’est gérant pour l’instant, donc tout le monde peut changer les prix et supprimer des tickets. Désignez un gérant dans « Équipe et accès », plus bas, et donnez-lui un code.</div>` : ''}
+  <div class="two blk"><section><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2><div id="tar">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button></section>
   <section><h2 class="sh">Le pressing</h2><div class="grid">${f('nom', 'Nom')}${f('tel', 'Téléphones')}</div>${f('adresse', 'Adresse')}${f('slogan', 'Slogan')}
    <h2 class="sh" style="margin-top:26px">Délais et suppléments</h2><div class="grid">${f('dNorm', 'Délai normal (jours)', 'number')}${f('dExp', 'Délai express (jours)', 'number')}${f('pExp', 'Supplément express (%)', 'number')}${f('fRam', 'Frais de ramassage (F)', 'number')}${f('fLiv', 'Frais de livraison (F)', 'number')}${f('jab', '« Oublié » après (jours)', 'number')}</div>
-   <h2 class="sh" style="margin-top:26px">Équipe et paiements</h2>${f('equipeTxt', 'Prénoms de l’équipe (séparés par des virgules)')}${f('modesTxt', 'Modes de paiement (séparés par des virgules)')}${f('start', 'Numéroter les tickets à partir de', 'number')}</section></div>
+   <h2 class="sh" style="margin-top:26px">Paiements et numérotation</h2>${f('modesTxt', 'Modes de paiement (séparés par des virgules)')}${f('start', 'Numéroter les tickets à partir de', 'number')}</section></div>
+  <section class="blk"><h2 class="sh">Équipe et accès <small>qui peut faire quoi</small></h2>
+   <p class="mute" style="margin-bottom:12px">Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
+   <div id="eq">${eqHtml()}</div><button class="btn ghost" data-a="e-add">+ Ajouter une personne</button></section>
   <div class="two"><section><h2 class="sh">Sauvegarde complète</h2><p class="mute" style="margin-bottom:12px">Les données et les photos sont enregistrées <b>sur cette tablette uniquement</b>. Téléchargez une sauvegarde chaque semaine et gardez-la ailleurs (clé USB, e-mail, Google Drive).</p>
    <div class="btns"><button class="btn big" data-a="backup">Télécharger la sauvegarde</button><label class="btn big ghost">Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden data-restore="1"></label></div></section>
   <section><h2 class="sh">Export pour Excel</h2><p class="mute" style="margin-bottom:12px">Fichiers CSV qui s’ouvrent dans Excel.</p>
    <div class="btns"><button class="btn ghost" data-a="exp" data-v="tickets">Tickets</button><button class="btn ghost" data-a="exp" data-v="articles">Vêtements</button><button class="btn ghost" data-a="exp" data-v="clients">Clients</button><button class="btn ghost" data-a="exp" data-v="depenses">Dépenses</button></div></section></div>`;
+}
+function eqHtml() {
+  return (
+    S.ed.equipe
+      .map(
+        (m, i) => `<div class="erow">
+      <input class="f" data-ei="${i}" data-ek="nom" value="${esc(m.nom)}" aria-label="Nom de la personne" placeholder="Écrivez le prénom de la personne" autocomplete="off">
+      <select class="f" data-ei="${i}" data-ek="role" aria-label="Rôle de ${esc(m.nom || 'cette personne')}"><option value="employe" ${m.role === 'employe' ? 'selected' : ''}>Employé</option><option value="gerant" ${m.role === 'gerant' ? 'selected' : ''}>Gérant</option></select>
+      <input class="f" data-ei="${i}" data-ek="code" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" value="${esc(m.code)}" aria-label="Code de ${esc(m.nom || 'cette personne')}" placeholder="${m.hash ? 'Laissez vide pour garder son code' : 'Choisissez un code à 4 chiffres'}">
+      <button class="xbtn" data-a="e-rm" data-v="${i}" aria-label="Retirer ${esc(m.nom || 'cette personne')} de l’équipe">×</button>
+      ${m.hash ? `<button class="chip mini erow-off ${m.off ? 'on' : ''}" data-a="e-off" data-v="${i}" aria-pressed="${m.off ? 'true' : 'false'}">${m.off ? '✓ Son code sera retiré' : 'Retirer son code'}</button>` : ''}
+    </div>`,
+      )
+      .join('') || '<p class="mute">Personne dans l’équipe pour l’instant.</p>'
+  );
 }
 function tarHtml() {
   return (
@@ -1184,10 +1326,27 @@ function guard(a, v) {
   const key = a === 'go' ? 'go:' + v : a;
   if (!PROT[key] || (a === 'remise' && +v === 0) || !locked()) return true;
   S.pin = '';
-  S.modal = { k: 'pin', next: { a, v }, why: PROT[key], back: S.modal };
+  S.login = { sel: null, need: 'gerant', why: PROT[key] + ' : il faut une session gérant.', next: { a, v }, back: S.modal };
+  S.modal = { k: 'login', back: S.modal };
   render(true);
   return false;
 }
+
+/* Ouvre la session de la personne choisie, et reprend l'action interrompue s'il y en avait une. */
+function connecte(m) {
+  const L = S.login || {};
+  S.user = { nom: m.nom, role: m.role };
+  lsSet('rk-qui', m.nom);
+  dernierGeste = Date.now();
+  S.pin = '';
+  S.login = null;
+  S.modal = L.back || null;
+  const nx = L.next;
+  if (nx && (m.role === 'gerant' || aucunGerant())) return act(nx.a, nx.v);
+  render(true);
+}
+const listeConnexion = (L) =>
+  team().filter((m) => (L && L.need === 'gerant' && !aucunGerant() ? m.role === 'gerant' : true));
 function startRet(id) {
   const t = tk(id);
   S.ret = { id, q: '', amt: t ? Math.max(0, reste(t)) : 0, mode: cfg().modes[0] || 'Espèces' };
@@ -1226,39 +1385,73 @@ async function act(a, v) {
     case 'unconfirm':
       S.modal = S.modal.back || null;
       break;
-    case 'lock':
-      S.unlock = 0;
+    case 'logout':
+      S.user = null;
       S.showMonth = false;
+      S.ed = null;
+      S.pin = '';
       if (S.view === 'reglages') S.view = 'accueil';
-      toast('Verrouillé');
+      S.login = { sel: null };
+      S.modal = { k: 'login' };
       break;
-    case 'who':
-      S.modal = { k: 'who' };
+    case 'switch':
+      S.pin = '';
+      S.login = { sel: null, back: S.modal };
+      S.modal = { k: 'login', back: S.modal };
       break;
-    case 'who-set':
-      lsSet('rk-par', v);
-      lsSet('rk-par-day', today());
-      S.modal = null;
+    case 'login-cancel':
+      if (!S.user) break;
+      S.pin = '';
+      S.modal = (S.login && S.login.back) || null;
+      S.login = null;
       break;
+    case 'login-back':
+      S.pin = '';
+      S.login.sel = null;
+      S.login.err = false;
+      break;
+    case 'login-pick': {
+      const L = S.login;
+      const m = listeConnexion(L)[+v];
+      if (!m) break;
+      if (!m.hash) return connecte(m);
+      L.sel = +v;
+      L.err = false;
+      S.pin = '';
+      break;
+    }
     case 'pin': {
+      const L = S.login;
+      if (!L) break;
       if (v === 'c') {
         S.pin = '';
-        S.modal.err = false;
+        L.err = false;
         break;
       }
+      if (attente() > 0 || L.busy) break;
       if (S.pin.length < 4) S.pin += v;
-      if (S.pin.length === 4) {
-        if (S.pin === String(c.pin)) {
-          S.unlock = Date.now() + 10 * 60e3;
-          const nx = S.modal.next;
-          S.modal = S.modal.back || null;
-          S.pin = '';
-          return act(nx.a, nx.v);
-        }
-        S.modal.err = true;
-        S.pin = '';
-      } else S.modal.err = false;
-      break;
+      L.err = false;
+      if (S.pin.length < 4) break;
+      const m = listeConnexion(L)[L.sel];
+      const essai = S.pin;
+      S.pin = '';
+      if (!m) break;
+      L.busy = true;
+      render(true);
+      let ok = false;
+      try {
+        ok = sameHash(await hashCode(essai, m.salt), m.hash);
+      } catch (e) {
+        ok = false;
+      }
+      L.busy = false;
+      if (!ok) {
+        codeFaux();
+        L.err = true;
+        break;
+      }
+      codeBon();
+      return connecte(m);
     }
     case 'done-ok':
       S.modal = null;
@@ -1627,6 +1820,18 @@ async function act(a, v) {
       }
       break;
     }
+    case 'e-add':
+      S.ed.equipe.push({ nom: '', role: 'employe', salt: '', hash: '', code: '', off: false });
+      $('#eq').innerHTML = eqHtml();
+      return;
+    case 'e-rm':
+      S.ed.equipe.splice(+v, 1);
+      $('#eq').innerHTML = eqHtml();
+      return;
+    case 'e-off':
+      S.ed.equipe[+v].off = !S.ed.equipe[+v].off;
+      $('#eq').innerHTML = eqHtml();
+      return;
     case 't-add':
       S.ed.tarifs.push({ a: '', p: 0 });
       $('#tar').innerHTML = tarHtml();
@@ -1637,16 +1842,40 @@ async function act(a, v) {
       return;
     case 'save-cfg': {
       const e = S.ed,
-        split = (s) =>
-          String(s || '')
+        split = (x) =>
+          String(x || '')
             .split(',')
-            .map((x) => x.trim())
-            .filter(Boolean),
-        pin = digits(e.pin);
-      if (pin && pin.length !== 4) {
-        toast('Le code gérant doit avoir 4 chiffres.', true);
-        return;
+            .map((y) => y.trim())
+            .filter(Boolean);
+
+      /* L'équipe d'abord : un nom, un rôle, et un code transformé en empreinte. */
+      const equipe = [];
+      for (const m of e.equipe) {
+        const nom = String(m.nom || '').trim();
+        if (!nom) continue;
+        const code = digits(m.code || '');
+        if (code && code.length !== 4) {
+          toast('Le code de ' + nom + ' doit avoir 4 chiffres.', true);
+          return;
+        }
+        if (code && !canHash()) {
+          toast('Ouvrez l’application par son adresse https pour enregistrer un code.', true);
+          return;
+        }
+        let salt = m.salt || '',
+          hash = m.hash || '';
+        if (m.off && !code) {
+          salt = '';
+          hash = '';
+        }
+        if (code) {
+          salt = newSalt();
+          hash = await hashCode(code, salt);
+        }
+        equipe.push({ nom, role: m.role === 'gerant' ? 'gerant' : 'employe', salt, hash });
       }
+      if (!equipe.length) equipe.push({ nom: 'Gérant', role: 'gerant', salt: '', hash: '' });
+
       const o = {
         nom: e.nom || 'RK GROUP',
         slogan: e.slogan || '',
@@ -1660,13 +1889,21 @@ async function act(a, v) {
         fLiv: num(e.fLiv),
         jab: num(e.jab) || 30,
         start: num(e.start) || 1000,
-        equipe: split(e.equipeTxt).length ? split(e.equipeTxt) : ['Gérant'],
+        equipe,
         modes: split(e.modesTxt).length ? split(e.modesTxt) : ['Espèces'],
-        pin,
       };
       S.cfg = o;
       S.ed = null;
-      if (pin) S.unlock = Date.now() + 10 * 60e3;
+
+      /* La session suit : si la personne connectée a été retirée ou a changé de rôle,
+         on recale, et on redemande la connexion si elle n'existe plus. */
+      const moi = equipe.find((m) => m.nom === who());
+      S.user = moi ? { nom: moi.nom, role: moi.role } : null;
+      if (!S.user) {
+        S.login = { sel: null, why: 'Votre nom n’est plus dans l’équipe. Reconnectez-vous.' };
+        S.modal = { k: 'login' };
+        S.view = 'accueil';
+      }
       try {
         if (DB) await DB.doc('config/main').set(o);
         toast('Réglages enregistrés');
@@ -1707,8 +1944,9 @@ async function act(a, v) {
   render(true);
 }
 document.addEventListener('click', (e) => {
+  dernierGeste = Date.now();
   if (e.target.id === 'ov') {
-    if (['done', 'who'].includes(S.modal?.k)) return;
+    if (['done', 'login'].includes(S.modal?.k)) return;
     S.modal = S.modal?.back || null;
     render(true);
     return;
@@ -1727,14 +1965,15 @@ document.addEventListener('keydown', (e) => {
       else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); }
     }
   }
-  if (S.modal && S.modal.k === 'pin' && /^[0-9]$/.test(e.key)) { act('pin', e.key); return; }
-  if (S.modal && S.modal.k === 'pin' && e.key === 'Backspace') { act('pin', 'c'); return; }
-  if (e.key === 'Escape' && S.modal && !['done', 'who'].includes(S.modal.k)) {
+  if (S.modal && S.modal.k === 'login' && S.login && S.login.sel != null && /^[0-9]$/.test(e.key)) { act('pin', e.key); return; }
+  if (S.modal && S.modal.k === 'login' && S.login && S.login.sel != null && e.key === 'Backspace') { act('pin', 'c'); return; }
+  if (e.key === 'Escape' && S.modal && !['done', 'login'].includes(S.modal.k)) {
     S.modal = S.modal.back || null;
     render(true);
   }
 });
 document.addEventListener('input', (e) => {
+  dernierGeste = Date.now();
   const t = e.target,
     d = t.dataset;
   if (d.d) {
@@ -1754,6 +1993,10 @@ document.addEventListener('input', (e) => {
   }
   if (d.ti != null) {
     S.ed.tarifs[+d.ti][d.tk] = d.tk === 'p' ? num(t.value) : t.value;
+    return;
+  }
+  if (d.ei != null) {
+    S.ed.equipe[+d.ei][d.ek] = d.ek === 'code' ? digits(t.value).slice(0, 4) : t.value;
     return;
   }
   if (d.ce) {
@@ -1846,10 +2089,41 @@ document.addEventListener('focusout', () =>
 );
 
 /* ---------- démarrage ---------- */
-function askWho() {
-  if (S.askedWho || !S.loaded) return;
-  S.askedWho = true;
-  if (cfg().equipe.length > 1 && lsGet('rk-par-day') !== today() && !S.modal) S.modal = { k: 'who' };
+let connexionDemandee = false;
+function demandeConnexion() {
+  if (connexionDemandee || !S.loaded || S.user) return;
+  connexionDemandee = true;
+  S.login = { sel: null };
+  S.modal = { k: 'login' };
+}
+
+/* Ancienne version : l'équipe était une simple liste de prénoms et le code gérant
+   était enregistré en clair. On convertit une fois pour toutes : la première
+   personne devient gérante et reçoit l'ancien code, sous forme d'empreinte. */
+let migre = false;
+async function migreEquipe() {
+  if (migre || !S.cfg) return;
+  const brut = S.cfg.equipe || [];
+  const vieuxCode = typeof S.cfg.pin === 'string' ? S.cfg.pin.replace(/\D/g, '') : '';
+  if (!brut.some((m) => typeof m === 'string') && !('pin' in S.cfg)) return;
+  migre = true;
+  try {
+    const liste = brut.map(member).filter((m) => m.nom);
+    if (liste.length && !liste.some((m) => m.role === 'gerant')) liste[0].role = 'gerant';
+    if (vieuxCode.length === 4) {
+      const g = liste.find((m) => m.role === 'gerant');
+      if (g && !g.hash) {
+        g.salt = newSalt();
+        g.hash = await hashCode(vieuxCode, g.salt);
+      }
+    }
+    const next = { ...S.cfg, equipe: liste };
+    delete next.pin;
+    S.cfg = next;
+    if (DB) await DB.doc('config/main').set(next);
+  } catch (e) {
+    migre = false;
+  }
 }
 async function boot() {
   render(true);
@@ -1883,7 +2157,7 @@ async function boot() {
       ready[k] = 1;
       if (ready.c && ready.t) S.loaded = true;
     }
-    if (ready.c) askWho();
+    if (ready.c) demandeConnexion();
     render();
   };
   const fail = (e) => {
@@ -1893,6 +2167,7 @@ async function boot() {
   };
   DB.doc('config/main').onSnapshot((s) => {
     S.cfg = s.exists ? s.data() : null;
+    migreEquipe();
     mark('c');
   }, fail);
   DB.collection('tickets')
