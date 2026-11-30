@@ -1857,18 +1857,15 @@ textarea.f {
     display: none;
   }
 
-  /* Pendant un dépôt, deux barres se superposent en bas : la navigation
-     s'amincit, pictogrammes seuls. On garde l'accès aux autres écrans — un
-     employé peut avoir besoin de vérifier un ticket pendant qu'un client
-     attend — mais on rend de la hauteur à la saisie. */
+  /* Pendant un dépôt, la barre se resserre un peu, mais les noms des écrans
+     restent écrits : des pictogrammes seuls obligent à deviner, et c'est
+     justement au milieu d'une saisie qu'on a le moins envie de chercher. */
   body:has(main.wz) .nav {
     padding: 3px 6px;
   }
-  body:has(main.wz) .nav span {
-    display: none;
-  }
   body:has(main.wz) .nav button {
-    min-height: 42px;
+    min-height: 46px;
+    padding: 4px 0 3px;
   }
 
   .top {
@@ -1945,25 +1942,6 @@ textarea.f {
   }
   .wbar .btn.ghost {
     min-height: 48px;
-  }
-
-  /* Pendant un dépôt, deux barres se superposent en bas. La navigation
-     s'amincit alors : les pictogrammes seuls, sans leur nom. On garde l'accès
-     aux autres écrans — un employé peut avoir besoin de vérifier un ticket
-     pendant qu'un client attend — mais on rend 17 px à la saisie. */
-  body:has(main.wz) .nav {
-    padding-top: 2px;
-    padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
-  }
-  body:has(main.wz) .nav span {
-    display: none;
-  }
-  body:has(main.wz) .nav button {
-    min-height: 44px;
-  }
-  body:has(main.wz) .nav button::after {
-    height: 34px;
-    top: 5px;
   }
 
   /* L'indicateur d'étape devient lisible et touchable : une barre par étape,
