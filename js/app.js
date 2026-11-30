@@ -544,6 +544,9 @@ const ILL_SEARCH = `<svg class="ill sm" viewBox="0 0 160 110" aria-hidden="true"
 const ILL_PEOPLE = `<svg class="ill sm" viewBox="0 0 160 110" aria-hidden="true"><circle cx="62" cy="38" r="16" fill="var(--tint)" stroke="var(--ink)" stroke-width="4"/><path d="M32 96c4-20 16-30 30-30s26 10 30 30" fill="var(--tint)" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="44" r="12" fill="none" stroke="var(--cyan)" stroke-width="4"/><path d="M90 96c3-15 10-22 20-22s17 7 20 22" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/></svg>`;
 const EMPTY = `<svg viewBox="0 0 200 170" aria-hidden="true"><path d="M100 30a12 12 0 1 1 12 12c-6 0-12 3.5-12 9.5V55L22 104c-6 4-3 10 4 10h148c7 0 10-6 4-10L100 55" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="164" cy="40" r="9" fill="none" stroke="var(--cyan)" stroke-width="5"/><circle cx="182" cy="62" r="5" fill="none" stroke="var(--cyan)" stroke-width="4"/><path d="M150 72l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="var(--cyan)"/></svg>`;
 
+/* L'ordre d'urgence du comptoir : ce qui fâche un client d'abord. */
+const URGENCE = { retard: 0, nonret: 1, livrer: 2, appeler: 3, express: 4, encours: 5, impaye: 6, ok: 7 };
+
 function vAccueil() {
   const td = today(),
     T = S.tickets;
@@ -553,30 +556,50 @@ function vAccueil() {
       (p) => p.m,
     ),
   );
-  const at = T.filter((t) => t.statut === 'encours').sort((a, b) => (a.prevu < b.prevu ? -1 : 1));
-  const pr = T.filter((t) => t.statut === 'pret').sort((a, b) => ((a.dPret || '') < (b.dPret || '') ? -1 : 1));
-  const im = T.filter((t) => t.statut === 'livre' && reste(t) > 0);
-  const lane = (ti, a, col) =>
-    `<section class="lane" style="--lc:${col}"><h2 class="sh">${ti}<em>${a.length}</em></h2><div class="tags">${
-      a.length
-        ? a
-            .slice(0, 25)
-            .map((x) => tag(x))
-            .join('') +
-          (a.length > 25
-            ? `<button class="link" data-a="go" data-v="tickets">Voir les ${a.length} tickets</button>`
-            : '')
-        : '<p class="none">Rien pour le moment.</p>'
-    }</div></section>`;
+  /* tout ce qui n'est pas terminé, du plus urgent au moins pressé */
+  const actifs = T.filter((t) => t.statut !== 'livre' || reste(t) > 0).sort((a, b) => {
+    const ua = URGENCE[flag(a)[0]] ?? 9,
+      ub = URGENCE[flag(b)[0]] ?? 9;
+    if (ua !== ub) return ua - ub;
+    return (a.prevu || '') < (b.prevu || '') ? -1 : 1;
+  });
+  const combien = (k) => actifs.filter((t) => flag(t)[0] === k).length;
+  const compteur = (ks, l) => {
+    const n = ks.reduce((s2, k) => s2 + combien(k), 0);
+    return n ? `<span class="cnt f-${ks[0]}">${l} <b>${n}</b></span>` : '';
+  };
+
+  const lignes = actifs
+    .slice(0, 60)
+    .map((t) => {
+      const [k, l] = flag(t),
+        r = reste(t);
+      return `<tr class="f-${k}" data-a="open" data-v="${esc(t.id)}" tabindex="0" role="button" aria-label="Ticket ${esc(
+        t.num,
+      )}, ${esc(t.client?.nom || '')}, ${l}">
+      <td class="num">N° ${esc(t.num)}</td>
+      <td class="nom">${esc(t.client?.nom || '—')}</td>
+      <td><span class="fl">${l}</span></td>
+      <td class="qd">${t.statut === 'livre' ? 'Remis le ' + frDate(t.dLivre) : frDate(t.prevu)}${
+        t.liv && t.statut !== 'livre' ? ' <span class="mute">· livraison</span>' : ''
+      }</td>
+      <td class="r ${r > 0 ? 'du' : ''}">${r > 0 ? fmt(r) : 'Payé'}</td></tr>`;
+    })
+    .join('');
+
   return `<div class="head"><div>${ttl('Bonjour', esc(who()))}<p class="cap">${dLong(td)}</p></div></div>
   <div class="acts"><button class="act" data-a="go" data-v="depot">${ico(HANGER, 1.6)}<div><b>Le client dépose</b><span>Enregistrer des vêtements</span></div></button><button class="act r" data-a="go-ret">${ico(BAG, 1.6)}<div><b>Le client récupère</b><span>Rendre les vêtements et encaisser</span></div></button></div>
   <div class="band"><div><span>Encaissé aujourd’hui</span><b>${fmt(enc)}</b></div><div><span>Dépôts aujourd’hui</span><b>${T.filter((t) => t.date === td).length}</b></div></div>
   ${
-    T.length
-      ? `<div class="rail">${lane('En cours à l’atelier', at, 'var(--cyan)')}${lane('Prêts à retirer', pr, 'var(--ok)')}${lane('Remis, doivent payer', im, 'var(--vio)')}</div>`
-      : `<div class="empty">${EMPTY}<div><h2 style="font-weight:900;font-size:22px;text-transform:uppercase;margin-bottom:6px">Aucun dépôt pour l’instant</h2><p class="mute">Touchez « Le client dépose » quand un client arrive avec ses vêtements.</p></div></div>`
+    actifs.length
+      ? `<section class="carte large tableau"><h2 class="sh">À suivre<small>${plur(actifs.length, 'ticket')} pas terminé${actifs.length > 1 ? 's' : ''}</small></h2>
+    <div class="cnts">${compteur(['retard'], 'En retard')}${compteur(['nonret'], 'Oubliés')}${compteur(['appeler', 'livrer'], 'Prêts')}${compteur(['encours', 'express'], 'En cours')}${compteur(['impaye'], 'Doivent payer')}</div>
+    <div class="scroll"><table class="tbl tickets"><thead><tr><th>N°</th><th>Client</th><th>État</th><th>Pour le</th><th class="r">Reste</th></tr></thead><tbody>${lignes}</tbody></table></div>
+    ${actifs.length > 60 ? `<button class="link mt-s" data-a="go" data-v="tickets">Voir les ${actifs.length} tickets</button>` : ''}</section>`
+      : `<div class="empty">${EMPTY}<div><h2 style="font-weight:700;font-size:20px;margin-bottom:6px">Aucun dépôt pour l’instant</h2><p class="mute">Touchez « Le client dépose » quand un client arrive avec ses vêtements.</p></div></div>`
   }`;
 }
+
 function listHtml() {
   const q = S.q.trim();
   const F = {
@@ -2276,6 +2299,15 @@ document.addEventListener('click', (e) => {
   act(el.dataset.a, el.dataset.v);
 });
 document.addEventListener('keydown', (e) => {
+  /* Une ligne de tableau cliquable doit aussi s'activer au clavier. */
+  if ((e.key === 'Enter' || e.key === ' ') && !S.modal) {
+    const el = e.target.closest && e.target.closest('tr[data-a]');
+    if (el) {
+      e.preventDefault();
+      act(el.dataset.a, el.dataset.v);
+      return;
+    }
+  }
   if (e.key === 'Tab' && S.modal) {
     const els = [...$('#ov').querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex="0"]')];
     if (els.length) {

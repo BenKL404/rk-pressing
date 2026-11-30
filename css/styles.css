@@ -61,7 +61,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    500 17px/1.5 Montserrat,
+    500 15px/1.5 Montserrat,
     system-ui,
     sans-serif;
   overflow-x: clip;
@@ -229,12 +229,12 @@ main.wz {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 22px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 .ttl {
   font-weight: 900;
-  font-size: clamp(30px, 4vw, 44px);
+  font-size: clamp(20px, 2.3vw, 26px);
   line-height: 1;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -249,19 +249,19 @@ main.wz {
 .cap {
   color: var(--cyandk);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 .sh {
   font-weight: 800;
-  font-size: 16px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   border-bottom: 2px solid var(--ink);
-  padding-bottom: 8px;
-  margin: 0 0 14px;
+  padding-bottom: 6px;
+  margin: 0 0 10px;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -269,20 +269,21 @@ main.wz {
 }
 .sh small {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--mute);
   text-transform: none;
   letter-spacing: 0;
 }
 .q {
   font-weight: 800;
-  font-size: clamp(22px, 2.8vw, 28px);
+  font-size: clamp(17px, 2vw, 21px);
   line-height: 1.2;
   margin-bottom: 6px;
 }
 .qs {
   color: var(--mute);
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  font-size: 14px;
 }
 .blk {
   margin-bottom: 30px;
@@ -292,14 +293,14 @@ main.wz {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 54px;
-  padding: 0 22px;
+  min-height: 44px;
+  padding: 0 17px;
   border-radius: 5px;
   border: 0;
   background: var(--pri);
   color: var(--onpri);
   font-weight: 800;
-  font-size: 16px;
+  font-size: 14.5px;
   cursor: pointer;
   text-decoration: none;
   text-align: center;
@@ -336,9 +337,9 @@ main.wz {
   border: 2px solid var(--bad);
 }
 .btn.big {
-  min-height: 64px;
-  font-size: 18px;
-  padding: 0 26px;
+  min-height: 48px;
+  font-size: 15.5px;
+  padding: 0 20px;
 }
 .btn.full {
   width: 100%;
@@ -363,16 +364,16 @@ main.wz {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .chip {
-  min-height: 50px;
-  padding: 0 18px;
+  min-height: 38px;
+  padding: 0 14px;
   border-radius: 5px;
   border: 2px solid var(--line);
   background: var(--paper);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -384,9 +385,9 @@ main.wz {
   color: var(--onpri);
 }
 .chip.mini {
-  min-height: 42px;
-  padding: 0 13px;
-  font-size: 15px;
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
 }
 .link {
   background: none;
@@ -396,16 +397,16 @@ main.wz {
   cursor: pointer;
   padding: 0;
   text-decoration: underline;
-  font-size: 16px;
+  font-size: 14px;
 }
 .f {
   width: 100%;
-  min-height: 56px;
+  min-height: 44px;
   border: 2px solid var(--line);
   border-radius: 5px;
   background: var(--paper);
-  padding: 10px 16px;
-  font-size: 18px;
+  padding: 7px 12px;
+  font-size: 15.5px;
   font-weight: 600;
 }
 textarea.f {
@@ -632,10 +633,10 @@ textarea.f {
 
 .l {
   display: block;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--mute);
-  margin: 16px 0 6px;
+  margin: 12px 0 4px;
 }
 .grid {
   display: grid;
@@ -645,15 +646,15 @@ textarea.f {
 .acts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .act {
   display: flex;
   align-items: center;
-  gap: 20px;
-  min-height: 150px;
-  padding: 22px 26px;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
@@ -677,33 +678,33 @@ textarea.f {
   background: #1e9bd7;
 }
 .act svg {
-  width: 70px;
-  height: 70px;
+  width: 34px;
+  height: 34px;
   flex: none;
 }
 .act b {
   display: block;
   font-weight: 900;
-  font-size: clamp(24px, 2.8vw, 32px);
+  font-size: clamp(15px, 1.6vw, 18px);
   text-transform: uppercase;
-  line-height: 1.05;
+  line-height: 1.2;
 }
 .act span {
   display: block;
   font-weight: 600;
-  font-size: 17px;
+  font-size: 12.5px;
   opacity: 0.9;
-  margin-top: 6px;
+  margin-top: 2px;
 }
 .band {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--tint);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
   border-top: 3px solid var(--ink);
 }
 .band div {
-  padding: 14px 20px;
+  padding: 10px 14px;
   border-left: 1px solid var(--line);
 }
 .band div:first-child {
@@ -711,14 +712,14 @@ textarea.f {
 }
 .band span {
   display: block;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--mute);
 }
 .band b {
   display: block;
   font-weight: 900;
-  font-size: clamp(22px, 2.6vw, 30px);
+  font-size: clamp(17px, 1.9vw, 21px);
   white-space: nowrap;
   line-height: 1.25;
 }
@@ -977,17 +978,17 @@ textarea.f {
   border: 2px solid var(--line);
   background: var(--paper);
   border-radius: 5px;
-  padding: 12px 16px;
-  min-height: 66px;
+  padding: 9px 12px;
+  min-height: 54px;
   cursor: pointer;
 }
 .pick b {
   display: block;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 15px;
 }
 .pick span {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--mute);
 }
 .selc {
@@ -1013,7 +1014,7 @@ textarea.f {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
+  min-height: 46px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -1023,8 +1024,8 @@ textarea.f {
   cursor: pointer;
 }
 .art i {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
@@ -1032,7 +1033,7 @@ textarea.f {
   border-radius: 4px;
   font-style: normal;
   font-weight: 900;
-  font-size: 19px;
+  font-size: 15px;
   color: var(--cyan);
 }
 .art.on i {
@@ -1042,7 +1043,7 @@ textarea.f {
 }
 .art b {
   font-weight: 700;
-  font-size: 18px;
+  font-size: 15px;
 }
 .art s {
   flex: 1;
@@ -1055,7 +1056,7 @@ textarea.f {
 }
 .art span {
   font-weight: 900;
-  font-size: 18px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .pc {
@@ -1086,11 +1087,11 @@ textarea.f {
   background: var(--paper);
 }
 .step button {
-  width: 50px;
-  height: 50px;
+  width: 42px;
+  height: 42px;
   border: 0;
   background: none;
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 800;
   cursor: pointer;
   color: var(--ink);
@@ -1102,8 +1103,8 @@ textarea.f {
   font-weight: 900;
 }
 .xbtn {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 5px;
   border: 2px solid var(--line);
   background: var(--paper);
@@ -1118,8 +1119,8 @@ textarea.f {
   align-items: center;
 }
 .th {
-  width: 84px;
-  height: 84px;
+  width: 60px;
+  height: 60px;
   padding: 0;
   border: 2px solid var(--line);
   border-radius: 4px;
@@ -1134,8 +1135,8 @@ textarea.f {
   display: block;
 }
 .phbtn {
-  width: 84px;
-  height: 84px;
+  width: 60px;
+  height: 60px;
   border: 2.5px dashed var(--dots);
   border-radius: 4px;
   display: flex;
@@ -1143,7 +1144,7 @@ textarea.f {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--cyandk);
   cursor: pointer;
@@ -1161,11 +1162,11 @@ textarea.f {
   align-items: center;
   gap: 16px;
   width: 100%;
-  min-height: 76px;
+  min-height: 56px;
   border: 2px solid var(--line);
   background: var(--paper);
   border-radius: 6px;
-  padding: 12px 18px;
+  padding: 10px 14px;
   text-align: left;
   cursor: pointer;
   margin-bottom: 10px;
@@ -1194,13 +1195,13 @@ textarea.f {
 }
 .opt b {
   display: block;
-  font-size: 19px;
+  font-size: 15.5px;
   font-weight: 800;
 }
 .opt span {
   display: block;
   color: var(--mute);
-  font-size: 15px;
+  font-size: 13px;
 }
 .paybig {
   display: grid;
@@ -1302,7 +1303,7 @@ textarea.f {
   background: var(--bg);
 }
 .sheet .bd {
-  padding: 22px 24px 24px;
+  padding: 16px 18px 18px;
 }
 /* Dans une fenêtre, les champs se rangent par deux : plus de champ orphelin
    sur une ligne à lui tout seul. */
@@ -1361,7 +1362,7 @@ textarea.f {
 /* Le titre garde la casse écrite : un client nommé « ytr » ne devient pas « YTR ». */
 .mh h2 {
   font-weight: 800;
-  font-size: 20px;
+  font-size: 17px;
   line-height: 1.2;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -1435,18 +1436,21 @@ textarea.f {
 .tbl {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 14px;
+}
+.tbl thead th {
+  border-bottom-color: var(--dots);
 }
 .tbl th {
   text-align: left;
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--mute);
   font-weight: 800;
-  padding: 8px 6px;
+  padding: 6px 6px;
   border-bottom: 2px solid var(--ink);
 }
 .tbl td {
-  padding: 10px 6px;
+  padding: 7px 6px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -1540,6 +1544,88 @@ textarea.f {
   font-weight: 800;
   white-space: nowrap;
 }
+/* ---------- le tableau de l'accueil ----------
+   Une ligne par ticket plutôt qu'une carte : sur la tablette, on voit d'un
+   coup ce qui est en retard, prêt ou impayé, au lieu de faire défiler trois
+   colonnes de cartes. L'état reste écrit en toutes lettres — la couleur ne
+   fait que le rappeler. */
+.tbl.tickets {
+  font-size: 14px;
+}
+.tbl.tickets th {
+  white-space: nowrap;
+}
+/* Pas de bande colorée sur la ligne : dans un tableau, ce sont l'alignement
+   et la typographie qui font le travail, pas les aplats. */
+.tbl.tickets tbody tr {
+  cursor: pointer;
+}
+.tbl.tickets td {
+  padding: 7px 8px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.tbl.tickets td.num {
+  font-weight: 700;
+  white-space: nowrap;
+  padding-left: 10px;
+}
+.tbl.tickets td.nom {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tbl.tickets td.qd {
+  white-space: nowrap;
+  color: var(--mute);
+}
+.tbl.tickets td.r {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tbl.tickets td.r.du {
+  color: var(--bad);
+}
+/* L'état : le mot lui-même, dans sa couleur. Ni pastille, ni cadre, ni point.
+   C'est le mot qui porte l'information — la couleur ne fait que le souligner,
+   et les teintes retenues gardent un contraste suffisant pour être lues. */
+.tbl.tickets .fl {
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ct, var(--c));
+}
+/* les montants et les numéros s'alignent chiffre à chiffre */
+.tbl.tickets td.num,
+.tbl.tickets td.r {
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .tbl.tickets tbody tr:hover {
+    background: var(--tint);
+  }
+}
+.tbl.tickets tbody tr:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+/* Les compteurs : du texte. Le nombre porte la couleur de l'état. */
+.cnts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.cnt b {
+  font-weight: 700;
+  color: var(--ct, var(--c));
+  margin-left: 4px;
+}
+.carte.tableau {
+  padding-bottom: 14px;
+}
+
 /* ---------- cartes de réglages et de caisse ----------
    Chaque bloc vit dans sa propre carte, et les cartes se rangent d'elles-mêmes
    selon la place disponible. Avant, deux longues colonnes figées laissaient
@@ -1550,15 +1636,15 @@ textarea.f {
   /* 300 px : deux cartes tiennent sur la tablette en portrait (655 px utiles),
      trois sur un écran large, une seule sur téléphone. */
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 16px;
+  gap: 14px;
   align-items: start;
-  margin-bottom: 26px;
+  margin-bottom: 20px;
 }
 .carte {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 18px 20px 20px;
+  padding: 14px 16px 16px;
 }
 /* une carte qui a besoin de toute la largeur : l'équipe, les dépenses du
    jour, les chiffres du mois */
@@ -1959,11 +2045,11 @@ textarea.f {
     text-align: center;
   }
   .act {
-    min-height: 112px;
+    min-height: 72px;
   }
   .act svg {
-    width: 54px;
-    height: 54px;
+    width: 32px;
+    height: 32px;
   }
   .wiz span {
     display: none;
@@ -2077,10 +2163,18 @@ textarea.f {
   .tbl .link {
     min-height: 44px;
   }
-  /* les pastilles d'état et les petits boutons : 42 px, c'était juste en
-     dessous de la taille confortable au doigt */
+  /* Au doigt, 38 px ne suffisent pas : les pastilles remontent à 44 px sur
+     écran tactile. Sur ordinateur, à la souris, elles restent à 38 px — c'est
+     la hauteur qui change, pas la largeur, donc le nombre de pastilles par
+     ligne est le même. */
+  .chip,
   .chip.mini {
     min-height: 44px;
+  }
+  /* les touches − et + d'une quantité : on les tape souvent, et vite */
+  .step button {
+    width: 44px;
+    height: 44px;
   }
   .xbtn {
     width: 44px;
@@ -2128,7 +2222,49 @@ textarea.f {
   }
 }
 
+/* Sur téléphone, cinq colonnes ne tiennent pas : chaque ticket devient un
+   bloc de deux lignes, qui garde les mêmes informations dans le même ordre. */
 @media (max-width: 600px) {
+  .tbl.tickets thead {
+    display: none;
+  }
+  .tbl.tickets,
+  .tbl.tickets tbody,
+  .tbl.tickets tr,
+  .tbl.tickets td {
+    display: block;
+  }
+  .tbl.tickets tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1px 8px;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tbl.tickets td {
+    border: 0;
+    padding: 0;
+  }
+  .tbl.tickets td.num {
+    grid-area: 1 / 1;
+    padding-left: 0;
+  }
+  .tbl.tickets td.nom {
+    grid-area: 1 / 2;
+  }
+  .tbl.tickets td:nth-child(3) {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .tbl.tickets td.qd {
+    grid-area: 2 / 1 / 3 / 3;
+    font-size: 13px;
+  }
+  .tbl.tickets td.r {
+    grid-area: 2 / 3;
+    text-align: right;
+  }
+
   .pc-h {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
