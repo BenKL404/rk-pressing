@@ -1032,18 +1032,24 @@ textarea.f {
   font-size: clamp(34px, 4.6vw, 48px);
   line-height: 1.1;
 }
+/* La fenêtre est centrée au milieu de l'écran. Le « margin: auto » sur la
+   feuille, dans un conteneur en flex, la centre dans les deux sens ; quand elle
+   est plus haute que l'écran, les marges se replient à zéro et rien n'est
+   rogné en haut : on fait simplement défiler. */
 .ov {
   position: fixed;
   inset: 0;
   background: #04101fc4;
   z-index: 50;
   overflow-y: auto;
+  display: flex;
   padding: max(20px, env(safe-area-inset-top, 0px)) 12px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .sheet {
   background: var(--bg);
   width: min(780px, 100%);
-  margin: 0 auto;
+  flex: 0 0 auto;
+  margin: auto;
   box-shadow: 0 18px 48px #04101f66;
   border-radius: 14px;
   overflow: hidden;
