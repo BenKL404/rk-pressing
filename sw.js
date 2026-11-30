@@ -1,6 +1,6 @@
 /* Service worker : permet d'ouvrir l'application sans internet.
    À chaque mise à jour des fichiers, changez le numéro de VERSION pour que les tablettes la reçoivent. */
-const VERSION = 'rk-pressing-v3';
+const VERSION = 'rk-pressing-v4';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css', './js/app.js', './js/store.js', './js/defaults.js',

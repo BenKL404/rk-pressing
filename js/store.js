@@ -192,16 +192,36 @@ export async function openStore() {
   };
 
   /* --- sauvegarde complète --- */
-  async function backup() {
-    const photos = {};
-    for (const [id, b] of blobs) photos[id] = await blobToDataUrl(b);
-    return { app: 'rk-pressing', version: 1, exportedAt: new Date().toISOString(), docs: Object.fromEntries(docs), photos };
+  /* La sauvegarde est assemblée photo par photo dans un Blob (stocké sur disque par le navigateur),
+     au lieu d'une seule énorme chaîne en mémoire : la tablette ne plante plus avec beaucoup de photos.
+     Le fichier produit reste un JSON identique à l'ancien format. */
+  async function backup({ photos = true } = {}) {
+    const head = { app: 'rk-pressing', version: 1, exportedAt: new Date().toISOString(), docs: Object.fromEntries(docs) };
+    const parts = [JSON.stringify(head).slice(0, -1) + ',"photos":{'];
+    let first = true;
+    if (photos) {
+      for (const [id, b] of blobs) {
+        const du = await blobToDataUrl(b);
+        parts.push(new Blob([(first ? '' : ',') + JSON.stringify(id) + ':' + JSON.stringify(du)]));
+        first = false;
+      }
+    }
+    parts.push('}}');
+    return new Blob(parts, { type: 'application/json' });
   }
 
   async function restore(data) {
     if (!data || data.app !== 'rk-pressing' || typeof data.docs !== 'object') throw new Error('sauvegarde invalide');
     const newBlobs = new Map();
-    for (const [id, du] of Object.entries(data.photos || {})) newBlobs.set(id, await (await fetch(du)).blob());
+    for (const [id, du] of Object.entries(data.photos || {})) {
+      const m = /^data:([^;,]*);base64,(.*)$/.exec(String(du));
+      if (!m) continue;
+      const bin = atob(m[2]);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      newBlobs.set(id, new Blob([u8], { type: m[1] || 'image/jpeg' }));
+      data.photos[id] = null;
+    }
     await write(idb, 'docs', (s) => { s.clear(); for (const [k, v] of Object.entries(data.docs)) s.put(v, k); });
     await write(idb, 'blobs', (s) => { s.clear(); for (const [k, v] of newBlobs) s.put(v, k); });
     docs.clear();

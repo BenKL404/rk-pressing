@@ -1681,7 +1681,7 @@ async function act(a, v) {
       try {
         toast('Préparation de la sauvegarde…');
         const data = await STORE.backup();
-        await DL.save({ filename: `RK-sauvegarde-${today()}.json`, data: JSON.stringify(data) });
+        await DL.save({ filename: `RK-sauvegarde-${today()}.json`, data });
         toast('Sauvegarde téléchargée');
       } catch (e) {
         toast('Sauvegarde impossible.', true);
