@@ -544,6 +544,30 @@ const ILL_SEARCH = `<svg class="ill sm" viewBox="0 0 160 110" aria-hidden="true"
 const ILL_PEOPLE = `<svg class="ill sm" viewBox="0 0 160 110" aria-hidden="true"><circle cx="62" cy="38" r="16" fill="var(--tint)" stroke="var(--ink)" stroke-width="4"/><path d="M32 96c4-20 16-30 30-30s26 10 30 30" fill="var(--tint)" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="110" cy="44" r="12" fill="none" stroke="var(--cyan)" stroke-width="4"/><path d="M90 96c3-15 10-22 20-22s17 7 20 22" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/></svg>`;
 const EMPTY = `<svg viewBox="0 0 200 170" aria-hidden="true"><path d="M100 30a12 12 0 1 1 12 12c-6 0-12 3.5-12 9.5V55L22 104c-6 4-3 10 4 10h148c7 0 10-6 4-10L100 55" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="164" cy="40" r="9" fill="none" stroke="var(--cyan)" stroke-width="5"/><circle cx="182" cy="62" r="5" fill="none" stroke="var(--cyan)" stroke-width="4"/><path d="M150 72l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="var(--cyan)"/></svg>`;
 
+/* Le tableau de tickets, partagé par l'accueil, l'écran Tickets et le retrait.
+   Une seule façon de lire un ticket dans toute l'application : mêmes colonnes,
+   même ordre, même façon d'écrire l'état. */
+function tableauTickets(liste, action = 'open', max = 200) {
+  const lignes = liste
+    .slice(0, max)
+    .map((t) => {
+      const [k, l] = flag(t),
+        r = reste(t);
+      return `<tr class="f-${k}" data-a="${action}" data-v="${esc(t.id)}" tabindex="0" role="button" aria-label="Ticket ${esc(
+        t.num,
+      )}, ${esc(t.client?.nom || '')}, ${l}, ${r > 0 ? 'reste ' + fmt(r) : 'payé'}">
+      <td class="num">N° ${esc(t.num)}</td>
+      <td class="nom">${esc(t.client?.nom || '—')}</td>
+      <td><span class="fl">${l}</span></td>
+      <td class="qd">${t.statut === 'livre' ? 'Remis le ' + frDate(t.dLivre) : frDate(t.prevu)}${
+        t.liv && t.statut !== 'livre' ? ' <span class="mute">· livraison</span>' : ''
+      }</td>
+      <td class="r ${r > 0 ? 'du' : ''}">${r > 0 ? fmt(r) : 'Payé'}</td></tr>`;
+    })
+    .join('');
+  return `<div class="scroll"><table class="tbl tickets"><thead><tr><th>N°</th><th>Client</th><th>État</th><th>Pour le</th><th class="r">Reste</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
+}
+
 /* L'ordre d'urgence du comptoir : ce qui fâche un client d'abord. */
 const URGENCE = { retard: 0, nonret: 1, livrer: 2, appeler: 3, express: 4, encours: 5, impaye: 6, ok: 7 };
 
@@ -569,24 +593,6 @@ function vAccueil() {
     return n ? `<span class="cnt f-${ks[0]}">${l} <b>${n}</b></span>` : '';
   };
 
-  const lignes = actifs
-    .slice(0, 60)
-    .map((t) => {
-      const [k, l] = flag(t),
-        r = reste(t);
-      return `<tr class="f-${k}" data-a="open" data-v="${esc(t.id)}" tabindex="0" role="button" aria-label="Ticket ${esc(
-        t.num,
-      )}, ${esc(t.client?.nom || '')}, ${l}">
-      <td class="num">N° ${esc(t.num)}</td>
-      <td class="nom">${esc(t.client?.nom || '—')}</td>
-      <td><span class="fl">${l}</span></td>
-      <td class="qd">${t.statut === 'livre' ? 'Remis le ' + frDate(t.dLivre) : frDate(t.prevu)}${
-        t.liv && t.statut !== 'livre' ? ' <span class="mute">· livraison</span>' : ''
-      }</td>
-      <td class="r ${r > 0 ? 'du' : ''}">${r > 0 ? fmt(r) : 'Payé'}</td></tr>`;
-    })
-    .join('');
-
   return `<div class="head"><div>${ttl('Bonjour', esc(who()))}<p class="cap">${dLong(td)}</p></div></div>
   <div class="acts"><button class="act" data-a="go" data-v="depot">${ico(HANGER, 1.6)}<div><b>Le client dépose</b><span>Enregistrer des vêtements</span></div></button><button class="act r" data-a="go-ret">${ico(BAG, 1.6)}<div><b>Le client récupère</b><span>Rendre les vêtements et encaisser</span></div></button></div>
   <div class="band"><div><span>Encaissé aujourd’hui</span><b>${fmt(enc)}</b></div><div><span>Dépôts aujourd’hui</span><b>${T.filter((t) => t.date === td).length}</b></div></div>
@@ -594,7 +600,7 @@ function vAccueil() {
     actifs.length
       ? `<section class="carte large tableau"><h2 class="sh">À suivre<small>${plur(actifs.length, 'ticket')} pas terminé${actifs.length > 1 ? 's' : ''}</small></h2>
     <div class="cnts">${compteur(['retard'], 'En retard')}${compteur(['nonret'], 'Oubliés')}${compteur(['appeler', 'livrer'], 'Prêts')}${compteur(['encours', 'express'], 'En cours')}${compteur(['impaye'], 'Doivent payer')}</div>
-    <div class="scroll"><table class="tbl tickets"><thead><tr><th>N°</th><th>Client</th><th>État</th><th>Pour le</th><th class="r">Reste</th></tr></thead><tbody>${lignes}</tbody></table></div>
+    ${tableauTickets(actifs, 'open', 60)}
     ${actifs.length > 60 ? `<button class="link mt-s" data-a="go" data-v="tickets">Voir les ${actifs.length} tickets</button>` : ''}</section>`
       : `<div class="empty">${EMPTY}<div><h2 style="font-weight:700;font-size:20px;margin-bottom:6px">Aucun dépôt pour l’instant</h2><p class="mute">Touchez « Le client dépose » quand un client arrive avec ses vêtements.</p></div></div>`
   }`;
@@ -614,10 +620,7 @@ function listHtml() {
   }[S.filter];
   const m = S.tickets.filter((t) => F(t) && (!q || match(t, q))).sort((a, b) => b.num - a.num);
   return m.length
-    ? `<div class="tags wide">${m
-        .slice(0, 200)
-        .map((x) => tag(x))
-        .join('')}</div>`
+    ? tableauTickets(m)
     : `<div class="nores">${ILL_SEARCH}<p class="mute">Aucun ticket dans cette liste.</p></div>`;
 }
 function vTickets() {
@@ -633,7 +636,8 @@ function vTickets() {
   ];
   return `<div class="head">${ttl('Les', 'tickets')}</div>
   <div class="chips" style="margin-bottom:14px">${fs.map(([k, l]) => `<button class="chip ${S.filter === k ? 'on' : ''}" aria-pressed="${S.filter === k ? 'true' : 'false'}" data-a="filter" data-v="${k}">${l}</button>`).join('')}</div>
-  <input class="f" data-x="q" type="search" aria-label="Chercher un ticket" placeholder="Tapez le numéro du ticket, le nom ou le téléphone du client" value="${esc(S.q)}" autocomplete="off"><div style="margin:12px 0"></div><div id="list">${listHtml()}</div>`;
+  <input class="f" data-x="q" type="search" aria-label="Chercher un ticket" placeholder="Tapez le numéro du ticket, le nom ou le téléphone du client" value="${esc(S.q)}" autocomplete="off">
+  <section class="carte large tableau mt"><div id="list">${listHtml()}</div></section>`;
 }
 
 /* ---------- dépôt en étapes ---------- */
@@ -861,18 +865,15 @@ function rlist() {
       .sort((a, b) => b.num - a.num)
       .slice(0, 20);
     return m.length
-      ? `<div class="tags wide">${m.map((t) => tag(t, 'ret-pick')).join('')}</div>`
+      ? tableauTickets(m, 'ret-pick', 20)
       : `<div class="nores">${ILL_SEARCH}<p>Aucun ticket trouvé. Vérifiez le numéro, ou cherchez avec le nom du client.</p></div>`;
   }
   const pr = S.tickets.filter((t) => t.statut === 'pret').sort((a, b) => b.num - a.num);
-  return `<h2 class="sh">Prêts à retirer <small>${pr.length}</small></h2>${
+  return `<section class="carte large tableau"><h2 class="sh">Prêts à retirer <small>${plur(pr.length, 'ticket')}</small></h2>${
     pr.length
-      ? `<div class="tags wide">${pr
-          .slice(0, 40)
-          .map((t) => tag(t, 'ret-pick'))
-          .join('')}</div>`
+      ? tableauTickets(pr, 'ret-pick', 40)
       : '<p class="mute">Aucun ticket prêt. Cherchez quand même avec le numéro ou le nom.</p>'
-  }`;
+  }</section>`;
 }
 function retBtn(t) {
   const r = reste(t),
@@ -1120,19 +1121,30 @@ const cfilter = () => {
 };
 function vClients() {
   return `<div class="head"><div>${ttl('Nos', 'clients')}<p class="cap">${plur(S.clients.length, 'client')}</p></div><button class="btn" data-a="cl-open" data-v="">+ Nouveau client</button></div>
-  <input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Tapez le nom ou le numéro du client" value="${esc(S.cq)}" autocomplete="off"><div id="clist" class="tarif" style="margin-top:10px">${clist(cfilter())}</div>`;
+  <input class="f" data-x="cq" type="search" aria-label="Chercher un client" placeholder="Tapez le nom ou le numéro du client" value="${esc(S.cq)}" autocomplete="off"><section class="carte large tableau mt"><div id="clist">${clist(cfilter())}</div></section>`;
 }
 function clist(m) {
-  return m.length
-    ? m
-        .slice(0, 300)
-        .map((k) => {
-          const s = cstats(k.id);
-          return `<button class="crow" data-a="cl-open" data-v="${esc(k.id)}"><b>${esc(k.nom)}</b><span class="am">${s.due > 0 ? `<span style="color:var(--bad)">Doit ${fmt(s.due)}</span>` : fmt(s.tot)}</span><span class="mt">${esc([k.tel, k.quartier].filter(Boolean).join(' · '))}</span></button>`;
-        })
-        .join('')
-    : `<div class="nores">${S.cq ? ILL_SEARCH : ILL_PEOPLE}<p class="mute">Aucun client${S.cq ? ' ne correspond' : ' pour l’instant'}.</p></div>`;
+  if (!m.length)
+    return `<div class="nores">${S.cq ? ILL_SEARCH : ILL_PEOPLE}<p class="mute">Aucun client${
+      S.cq ? ' ne correspond' : ' pour l’instant'
+    }.</p></div>`;
+  const lignes = m
+    .slice(0, 300)
+    .map((k) => {
+      const st = cstats(k.id);
+      return `<tr data-a="cl-open" data-v="${esc(k.id)}" tabindex="0" role="button" aria-label="${esc(k.nom)}${
+        st.due > 0 ? ', doit ' + fmt(st.due) : ''
+      }">
+      <td class="nom">${esc(k.nom)}</td>
+      <td class="qd">${esc(k.tel || '—')}</td>
+      <td class="qd">${esc(k.quartier || '—')}</td>
+      <td class="r">${st.n || '—'}</td>
+      <td class="r ${st.due > 0 ? 'du' : ''}">${st.due > 0 ? fmt(st.due) : fmt(st.tot)}</td></tr>`;
+    })
+    .join('');
+  return `<div class="scroll"><table class="tbl tickets clients"><thead><tr><th>Client</th><th>Téléphone</th><th>Quartier</th><th class="r">Dépôts</th><th class="r">Doit / total</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
 }
+
 function mClient() {
   const e = S.modal.e,
     k = S.clients.find((x) => x.id === e.id),

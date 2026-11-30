@@ -1623,7 +1623,29 @@ textarea.f {
   margin-left: 4px;
 }
 .carte.tableau {
-  padding-bottom: 14px;
+  padding-bottom: 10px;
+}
+/* un tableau occupe toute la carte : il ne reste que le rembourrage du haut */
+.carte.tableau > .scroll {
+  margin: 0 -16px -10px;
+}
+.carte.tableau > .scroll .tbl {
+  padding: 0;
+}
+.carte.tableau .tbl th:first-child,
+.carte.tableau .tbl td:first-child {
+  padding-left: 16px;
+}
+.carte.tableau .tbl th:last-child,
+.carte.tableau .tbl td:last-child {
+  padding-right: 16px;
+}
+/* le tableau des clients : le nom prend la place qui reste */
+.tbl.clients td.nom {
+  font-weight: 600;
+}
+.tbl.clients td.r.du {
+  color: var(--bad);
 }
 
 /* ---------- cartes de réglages et de caisse ----------
