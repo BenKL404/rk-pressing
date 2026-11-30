@@ -1172,13 +1172,13 @@ function vCaisse() {
   <div class="sel cal${S.cal ? ' open' : ''}"><button type="button" class="f selbtn" data-a="cal" aria-haspopup="dialog" aria-expanded="${!!S.cal}"><span>${frDate(day)}</span><i class="cali"></i></button>${S.cal ? calPanel() : ''}</div>
   <button class="daynav" data-a="day-next" aria-label="Jour suivant" ${estAujourdhui ? 'disabled' : ''}>›</button>${estAujourdhui ? '' : `<button class="chip mini" data-a="day-today">Aujourd’hui</button>`}</div></div>
   <div class="band"><div><span>Argent reçu</span><b>${fmt(T('a'))}</b></div><div><span>Dépenses</span><b>${fmt(T('d'))}</b></div><div><span>Différence</span><b>${fmt(T('n'))}</b></div></div>
-  <div class="two blk"><section><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
+  <div class="cartes"><section class="carte"><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
    ${pays.length ? `<h3 class="sh" style="margin-top:22px">Détail <small>${plur(pays.length, 'paiement')}</small></h3><div class="scroll"><table class="tbl"><tbody>${pays.map((p) => `<tr><td>N° ${esc(p.t.num)}</td><td>${esc(p.t.client?.nom)}</td><td>${esc(p.mode)}</td><td class="r">${fmt(p.m)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
-  <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big save" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
-  <section class="blk"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
+  <section class="carte"><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big save" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
+  <section class="carte large"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
    <div class="grid" style="margin-top:6px"><div><label class="l" id="lcat">C’est pour quoi ?</label>${dropdown('ncat', CATS.map((x) => [x, x]), S.nd.cat, 'nd-cat')}</div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
    <label class="l">Payé en</label><div class="chips">${c.modes.map((x) => `<button class="chip ${S.nd.mode === x ? 'on' : ''}" aria-pressed="${S.nd.mode === x ? 'true' : 'false'}" data-a="nd-mode" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class="btn alt big" style="margin-top:14px" data-a="add-dep">Ajouter la dépense</button></section>
-  ${S.showMonth && !locked() ? month(day, ym) : `<section><h2 class="sh">Chiffres du mois</h2><button class="btn ghost" data-a="month">${ico(LOCK)} Voir les chiffres du mois (gérant)</button></section>`}`;
+  ${S.showMonth && !locked() ? month(day, ym) : `<section class="carte"><h2 class="sh">Chiffres du mois</h2><p class="mute sep">Encaissé, dépenses et résultat du mois, vêtements les plus déposés, facturé par personne.</p><button class="btn ghost full" data-a="month">${ico(LOCK)} Voir les chiffres du mois (gérant)</button></section>`}</div>`;
 }
 function month(day, ym) {
   const tk_ = S.tickets.filter((t) => t.date.startsWith(ym));
@@ -1211,7 +1211,7 @@ function month(day, ym) {
     emp[t.par || '—'] = (emp[t.par || '—'] || 0) + t.total;
   });
   const mname = new Date(y, mo - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  return `<section><h2 class="sh">${esc(mname)}<small>${plur(tk_.length, 'dépôt')} · facturé ${fmt(sum(tk_, (t) => t.total))}</small></h2>
+  return `<section class="carte large"><h2 class="sh">${esc(mname)}<small>${plur(tk_.length, 'dépôt')} · facturé ${fmt(sum(tk_, (t) => t.total))}</small></h2>
    <div class="band"><div><span>Encaissé</span><b>${fmt(encM)}</b></div><div><span>Dépenses</span><b>${fmt(depM)}</b></div><div><span>Résultat</span><b>${fmt(encM - depM)}</b></div></div>
    <div class="three"><div><h3 class="sh">Encaissé par jour</h3><div class="bars">${per.map((v, i) => `<div class="${ym + '-' + String(i + 1).padStart(2, '0') === day ? 'td' : ''}" style="height:${((v / mx) * 100).toFixed(1)}%" title="${i + 1} : ${fmt(v)}"></div>`).join('')}</div><div class="bx"><span>1</span><span>${Math.ceil(nd / 2)}</span><span>${nd}</span></div></div>
    <div><h3 class="sh">Vêtements les plus déposés</h3>${top.length ? top.map(([a, q]) => `<div class="hb"><span>${esc(a)}</span><i style="width:${((q / tmx) * 100).toFixed(0)}%"></i><b>${q}</b></div>`).join('') : '<p class="mute">Pas encore de dépôt ce mois-ci.</p>'}</div>
@@ -1255,24 +1255,45 @@ function vReglages() {
   const e = S.ed;
   const f = (k, l, t = 'text', x = '') =>
     `<div><label class="l" for="s-${k}">${l}</label><input class="f" id="s-${k}" data-s="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric"' : ''} value="${esc(e[k])}" ${x}></div>`;
+
+  /* Chaque réglage vit dans sa propre carte. Les cartes se rangent toutes
+     seules côte à côte selon la place : plus de longue colonne de gauche qui
+     s'arrête à mi-hauteur en laissant du blanc. */
   return `<div class="head">${ttl('Nos', 'réglages')}<button class="btn big save" data-a="save-cfg">Enregistrer</button></div>
   ${aucunGerant() ? `<div class="banner">Aucun gérant n’a de code pour l’instant, donc tout le monde peut changer les prix et supprimer des tickets. Donnez un code au gérant dans « Équipe et accès », plus bas.</div>` : ''}
   ${!aucunGerant() && S.ed.equipe.some((m) => !m.hash && !digits(m.code || '')) ? `<div class="banner">Certaines personnes n’ont pas encore de code : elles ne peuvent pas ouvrir l’application. Donnez-leur un code ci-dessous.</div>` : ''}
-  <div class="two blk"><section><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2><div id="tar">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button></section>
-  <section><h2 class="sh">Le pressing</h2><div class="grid">${f('nom', 'Nom')}${f('tel', 'Téléphones')}</div>${f('adresse', 'Adresse')}${f('slogan', 'Slogan')}
-   <h2 class="sh" style="margin-top:26px">Délais et suppléments</h2><div class="grid">${f('dNorm', 'Délai normal (jours)', 'number')}${f('dExp', 'Délai express (jours)', 'number')}${f('pExp', 'Supplément express (%)', 'number')}${f('fRam', 'Frais de ramassage (F)', 'number')}${f('fLiv', 'Frais de livraison (F)', 'number')}${f('jab', '« Oublié » après (jours)', 'number')}</div>
-   <h2 class="sh" style="margin-top:26px">Paiements et numérotation</h2>${f('modesTxt', 'Modes de paiement (séparés par des virgules)')}${f('start', 'Numéroter les tickets à partir de', 'number')}</section></div>
-  <section class="blk"><h2 class="sh">Équipe et accès <small>qui peut faire quoi</small></h2>
-   <p class="mute" style="margin-bottom:12px">Chaque personne ouvre l’application avec <b>son code à 4 chiffres</b> : sans code, elle ne peut pas se connecter. Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
-   <div id="eq">${eqHtml()}</div><button class="btn ghost" data-a="e-add">+ Ajouter une personne</button></section>
-  <section class="blk"><h2 class="sh">Essayer l’application <small>données inventées</small></h2>
-   <p class="mute" style="margin-bottom:12px">Remplit l’application avec des clients, des tickets et des dépenses inventés, pour se faire la main avant de travailler pour de vrai. Chaque élément ajouté est marqué : le bouton « Retirer » les enlève tous, et ne touche à rien d’autre.</p>
-   <div class="btns">${nbDemo() ? `<button class="btn ghost" data-a="ask-demo-rm">Retirer les données d’essai (${nbDemo()} éléments)</button>` : `<button class="btn alt" data-a="ask-demo-add">Ajouter des données d’essai</button>`}</div></section>
-  <div class="two"><section><h2 class="sh">Sauvegarde complète</h2><p class="mute" style="margin-bottom:12px">Les données et les photos sont enregistrées <b>sur cette tablette uniquement</b>. Téléchargez une sauvegarde chaque semaine et gardez-la ailleurs (clé USB, e-mail, Google Drive).</p>
-   <div class="btns"><button class="btn big" data-a="backup">Télécharger la sauvegarde</button><label class="btn big ghost">Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden data-restore="1"></label></div></section>
-  <section><h2 class="sh">Export pour Excel</h2><p class="mute" style="margin-bottom:12px">Fichiers CSV qui s’ouvrent dans Excel.</p>
-   <div class="btns"><button class="btn ghost" data-a="exp" data-v="tickets">Tickets</button><button class="btn ghost" data-a="exp" data-v="articles">Vêtements</button><button class="btn ghost" data-a="exp" data-v="clients">Clients</button><button class="btn ghost" data-a="exp" data-v="depenses">Dépenses</button></div></section></div>`;
+
+  <div class="cartes">
+    <section class="carte tarifs"><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2>
+      <div id="tar" class="tars">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button></section>
+
+    <section class="carte"><h2 class="sh">Le pressing</h2>
+      <div class="grid">${f('nom', 'Nom')}${f('tel', 'Téléphones')}</div>${f('adresse', 'Adresse')}${f('slogan', 'Slogan')}</section>
+
+    <section class="carte"><h2 class="sh">Délais et suppléments</h2>
+      <div class="grid">${f('dNorm', 'Délai normal (jours)', 'number')}${f('dExp', 'Délai express (jours)', 'number')}${f('pExp', 'Supplément express (%)', 'number')}${f('fRam', 'Frais de ramassage (F)', 'number')}${f('fLiv', 'Frais de livraison (F)', 'number')}${f('jab', '« Oublié » après (jours)', 'number')}</div></section>
+
+    <section class="carte"><h2 class="sh">Paiements et numérotation</h2>
+      <div class="grid">${f('modesTxt', 'Modes de paiement (séparés par des virgules)')}${f('start', 'Numéroter les tickets à partir de', 'number')}</div></section>
+
+    <section class="carte large"><h2 class="sh">Équipe et accès <small>qui peut faire quoi</small></h2>
+      <p class="mute sep">Chaque personne ouvre l’application avec <b>son code à 4 chiffres</b> : sans code, elle ne peut pas se connecter. Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
+      <div id="eq">${eqHtml()}</div><button class="btn ghost" data-a="e-add">+ Ajouter une personne</button></section>
+
+    <section class="carte"><h2 class="sh">Sauvegarde complète</h2>
+      <p class="mute sep">Les données et les photos sont enregistrées <b>sur cette tablette uniquement</b>. Téléchargez une sauvegarde chaque semaine et gardez-la ailleurs (clé USB, e-mail, Google Drive).</p>
+      <div class="btns">${DL ? `<button class="btn save" data-a="backup">Télécharger la sauvegarde</button>` : ''}<label class="btn ghost">Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden data-restore="1"></label></div></section>
+
+    <section class="carte"><h2 class="sh">Export pour Excel</h2>
+      <p class="mute sep">Fichiers CSV qui s’ouvrent dans Excel.</p>
+      <div class="btns">${['tickets', 'articles', 'clients', 'depenses'].map((k) => `<button class="btn ghost" data-a="exp" data-v="${k}">${{ tickets: 'Tickets', articles: 'Vêtements', clients: 'Clients', depenses: 'Dépenses' }[k]}</button>`).join('')}</div></section>
+
+    <section class="carte"><h2 class="sh">Essayer l’application <small>données inventées</small></h2>
+      <p class="mute sep">Remplit l’application avec des clients, des tickets et des dépenses inventés, pour se faire la main avant de travailler pour de vrai. Chaque élément ajouté est marqué : le bouton « Retirer » les enlève tous, et ne touche à rien d’autre.</p>
+      <div class="btns">${nbDemo() ? `<button class="btn ghost" data-a="ask-demo-rm">Retirer les données d’essai (${nbDemo()} éléments)</button>` : `<button class="btn alt" data-a="ask-demo-add">Ajouter des données d’essai</button>`}</div></section>
+  </div>`;
 }
+
 /* Combien d'éléments d'essai sont présents ? */
 const nbDemo = () =>
   S.tickets.filter((x) => x.demo).length +

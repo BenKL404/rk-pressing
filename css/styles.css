@@ -1540,11 +1540,92 @@ textarea.f {
   font-weight: 800;
   white-space: nowrap;
 }
+/* ---------- cartes de réglages et de caisse ----------
+   Chaque bloc vit dans sa propre carte, et les cartes se rangent d'elles-mêmes
+   selon la place disponible. Avant, deux longues colonnes figées laissaient
+   250 px de blanc sous la plus courte ; ici chaque carte prend sa hauteur
+   propre et la suivante remonte. */
+.cartes {
+  display: grid;
+  /* 300 px : deux cartes tiennent sur la tablette en portrait (655 px utiles),
+     trois sur un écran large, une seule sur téléphone. */
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 26px;
+}
+.carte {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+}
+/* une carte qui a besoin de toute la largeur : l'équipe, les dépenses du
+   jour, les chiffres du mois */
+.carte.large {
+  grid-column: 1 / -1;
+}
+/* dans une carte, l'intertitre n'a plus besoin de son filet : la carte sépare */
+.carte > .sh {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 14px;
+}
+.carte > .sh {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.carte > .sh small {
+  flex: 1 0 auto;
+  text-align: right;
+}
+.carte > .sh + .mute {
+  margin-top: -4px;
+}
+/* les boutons d'une carte occupent la largeur quand ils sont seuls */
+.carte .btns {
+  margin-top: 14px;
+}
+.carte .btn.full {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .cartes {
+    gap: 12px;
+  }
+  .carte {
+    padding: 16px;
+  }
+}
+
+/* La grille tarifaire est la plus longue carte : sous 980 px elle prend toute
+   la largeur, et ses lignes se rangent alors sur deux colonnes. Sans cela, le
+   nom de l'article n'avait plus que 126 px et « Veste complète » se coupait. */
+@media (max-width: 980px) {
+  .carte.tarifs {
+    grid-column: 1 / -1;
+  }
+}
+.tars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
 .trow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 48px;
+  /* le prix n'a jamais plus de 5 chiffres : 92 px suffisent, et le nom de
+     l'article récupère la place — « Veste complète » ne se coupe plus */
+  grid-template-columns: minmax(0, 1fr) 80px 44px;
   gap: 8px;
-  margin-bottom: 8px;
+}
+/* Dans une ligne de tarif, le champ est serré : on lui retire du rembourrage
+   et on descend d'un point. Mesuré : « Veste complète » réclame 128 px, il en
+   reçoit 152 — avant la correction il n'en avait que 112 et se coupait. */
+.trow .f {
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 16px;
 }
 /* une ligne de l'équipe : nom, rôle, code, retrait */
 .erow {
