@@ -12,11 +12,11 @@
  *
  * À chaque mise à jour des fichiers, changez le numéro de VERSION.
  */
-const VERSION = 'rk-pressing-v9';
+const VERSION = 'rk-pressing-v10';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css', './js/app.js', './js/store.js', './js/defaults.js',
-  './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png',
+  './assets/logo.png', './assets/logo-clair.png', './assets/icon-192.png', './assets/icon-512.png',
 ];
 
 const DELAI = 3000; // au-delà, on sert la copie gardée : le comptoir ne doit jamais attendre

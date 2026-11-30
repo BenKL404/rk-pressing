@@ -122,12 +122,12 @@ textarea {
   gap: 10px;
   flex: none;
 }
+/* Le logo du bandeau est une version claire, sans fond : plus de pavé blanc
+   posé sur le navy. La version d'origine, en couleurs sur blanc, reste
+   utilisée pour le bon de dépôt imprimé. */
 .brand img {
-  width: 50px;
-  height: 40px;
-  border-radius: 4px;
-  background: #fff;
-  padding: 2px;
+  width: 52px;
+  height: 42px;
   object-fit: contain;
 }
 .nav {
