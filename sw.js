@@ -12,7 +12,7 @@
  *
  * À chaque mise à jour des fichiers, changez le numéro de VERSION.
  */
-const VERSION = 'rk-pressing-v12';
+const VERSION = 'rk-pressing-v13';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css', './js/app.js', './js/store.js', './js/defaults.js', './js/demo.js',

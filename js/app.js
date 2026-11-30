@@ -374,9 +374,17 @@ async function addPhotos(where, li, files) {
 function dropAssets(ids) {
   if (AS) ids.forEach((id) => AS.delete(id).catch(() => {}));
 }
+/* Le bouton Photo ouvre directement l'appareil photo, caméra arrière, au lieu
+   de proposer d'abord « galerie ou appareil ? ». Au comptoir, le vêtement est
+   là, devant l'employé : c'est toujours une photo à prendre, jamais une photo
+   à retrouver.
+   « capture » rend l'attribut « multiple » sans effet — on prend une photo à
+   la fois, ce qui est de toute façon le geste réel. Sur un ordinateur sans
+   caméra, le navigateur ignore « capture » et ouvre le sélecteur de fichiers,
+   donc rien n'est perdu pour les tests. */
 const phBtn = (where, li) =>
   AS
-    ? `<label class="phbtn ${S.up ? 'busy' : ''}">${CAM}${S.up ? 'Envoi…' : 'Photo'}<input type="file" accept="image/*" multiple hidden data-ph="${where}:${li}"></label>`
+    ? `<label class="phbtn ${S.up ? 'busy' : ''}" title="Prendre une photo du vêtement">${CAM}${S.up ? 'Envoi…' : 'Photo'}<input type="file" accept="image/*" capture="environment" hidden data-ph="${where}:${li}"></label>`
     : '';
 const thumbs = (where, li, ph) =>
   (ph || [])

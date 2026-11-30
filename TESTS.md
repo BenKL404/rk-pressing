@@ -39,7 +39,9 @@ Cochez quand c'est fait. Si quelque chose ne va pas, remplissez une fiche (parti
 - [ ] Client déjà enregistré, retrouvé en tapant son **numéro de téléphone**.
 - [ ] Dépôt **express** avec **livraison**, client paie **la moitié**.
 - [ ] Dépôt où le client ne paie **rien**.
-- [ ] Prendre une **photo** d'une tache sur un vêtement.
+- [ ] Prendre une **photo** d'une tache sur un vêtement : le bouton doit ouvrir
+      directement l'appareil photo (caméra arrière), sans demander d'abord
+      « galerie ou appareil photo ? ».
 - [ ] Noter un état (« Tache », « Bouton manquant »…).
 - [ ] Envoyer le **reçu WhatsApp** : le message arrive-t-il au bon numéro ? Le texte est-il juste ?
 - [ ] Commencer un dépôt puis **l'annuler**.
@@ -115,7 +117,7 @@ Grave ? (bloque le travail / gênant / détail) :
 ## 5. Mettre à jour l'application pendant les tests (développeur)
 
 1. Modifier les fichiers.
-2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v12` → `rk-pressing-v13`.
+2. Dans `sw.js`, augmenter le numéro : `rk-pressing-v13` → `rk-pressing-v14`.
 3. Publier (voir README, partie 2).
 4. Sur la tablette : fermer l'application et la rouvrir **une fois**. L'application
    demande la nouvelle version au serveur à chaque ouverture ; si un employé est en
