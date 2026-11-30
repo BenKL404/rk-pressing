@@ -217,15 +217,16 @@ function upsert(col, o) {
   else a.unshift(o);
 }
 async function put(col, o) {
-  upsert(col, o);
   if (DB) await DB.collection(col).doc(o.id).set(o);
+  upsert(col, o);
 }
 async function del(col, id) {
-  S[COL[col]] = S[COL[col]].filter((x) => x.id !== id);
   if (DB) await DB.collection(col).doc(id).delete();
+  S[COL[col]] = S[COL[col]].filter((x) => x.id !== id);
 }
+const isQuota = (e) => !!e && (e.name === 'QuotaExceededError' || e.code === 'quota_exceeded' || e.code === 22);
 const errMsg = (e) =>
-  e && e.code === 'quota_exceeded'
+  isQuota(e)
     ? 'Espace de stockage plein : exportez puis supprimez d’anciens tickets.'
     : 'Enregistrement impossible. Réessayez.';
 let tt = null;
@@ -270,11 +271,7 @@ async function addPhotos(where, li, files) {
       ids.push(r.id);
     } catch (e) {
       toast(
-        e && e.code === 'quota_or_state'
-          ? 'Plus de place pour les photos.'
-          : e && e.code === 'too_large'
-            ? 'Photo trop lourde.'
-            : 'Photo non enregistrée. Réessayez.',
+        isQuota(e) ? 'Plus de place pour les photos : faites une sauvegarde puis supprimez d’anciens tickets.' : 'Photo non enregistrée. Réessayez.',
         true,
       );
     }
@@ -1523,6 +1520,11 @@ async function act(a, v) {
       });
       try {
         await put('clients', k);
+        const snapC = (x) => ({ id: k.id, code: k.code || '', nom: k.nom, tel: k.tel || '', quartier: k.quartier || '', repere: k.repere || '' });
+        for (const t of S.tickets.filter((x) => x.client?.id === k.id)) {
+          const n = snapC(k);
+          if (JSON.stringify(n) !== JSON.stringify(t.client)) await put('tickets', { ...t, client: n });
+        }
         S.modal = null;
         toast('Client enregistré');
       } catch (er) {
@@ -1895,7 +1897,6 @@ async function boot() {
   }, fail);
   DB.collection('tickets')
     .orderBy('ts', 'desc')
-    .limit(1000)
     .onSnapshot((s) => {
       S.tickets = s.docs.map((d) => ({ ...d.data(), id: d.id }));
       mark('t');
@@ -1906,7 +1907,6 @@ async function boot() {
   }, fail);
   DB.collection('depenses')
     .orderBy('date', 'desc')
-    .limit(1000)
     .onSnapshot((s) => {
       S.deps = s.docs.map((d) => ({ ...d.data(), id: d.id }));
       mark();

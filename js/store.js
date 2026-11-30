@@ -99,20 +99,20 @@ export async function openStore() {
       async get() { return snap(path); },
       async set(data) {
         const v = plain(data);
-        docs.set(path, v);
         await write(idb, 'docs', (s) => s.put(v, path));
+        docs.set(path, v);
         notify();
       },
       async update(data) {
         if (!docs.has(path)) throw Object.assign(new Error('document absent'), { code: 'invalid_argument' });
         const v = { ...docs.get(path), ...plain(data) };
-        docs.set(path, v);
         await write(idb, 'docs', (s) => s.put(v, path));
+        docs.set(path, v);
         notify();
       },
       async delete() {
-        docs.delete(path);
         await write(idb, 'docs', (s) => s.delete(path));
+        docs.delete(path);
         notify();
       },
       onSnapshot(next) { return listen(() => next(snap(path))); },
