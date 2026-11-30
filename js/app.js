@@ -162,9 +162,12 @@ const member = (m) =>
 const team = () => (cfg().equipe || []).map(member).filter((m) => m.nom);
 const ROLE = { gerant: 'Gérant', employe: 'Employé' };
 const who = () => (S.user && S.user.nom) || '';
-/* Tant qu'aucun gérant n'est enregistré, la personne connectée a tous les droits :
-   sans cela, personne ne pourrait créer le premier gérant. */
-const aucunGerant = () => !team().some((m) => m.role === 'gerant');
+/* Un compte n'est utilisable que s'il a un code : sans code, on ne se connecte pas.
+   Au tout premier démarrage, aucun compte n'en a : on passe alors par la mise en route. */
+const besoinSetup = () => !team().some((m) => m.hash);
+/* Tant qu'aucun gérant n'a de code, la personne connectée garde tous les droits :
+   sans cela, plus personne ne pourrait ouvrir Réglages pour réparer la situation. */
+const aucunGerant = () => !team().some((m) => m.role === 'gerant' && m.hash);
 const isGerant = () => !!S.user && (S.user.role === 'gerant' || aucunGerant());
 const src = (id) => S.purl[id] || (AS && AS.url(id)) || '';
 /* « verrouillé » veut dire : la personne connectée n'est pas gérante. */
@@ -845,68 +848,97 @@ function mDone() {
     <div class="btns"><a class="btn wa big" href="${esc(waLink(t.client.tel, receipt(t)))}" target="_blank" rel="noopener">Envoyer le reçu WhatsApp</a><button class="btn big" data-a="done-ok">OK, terminé</button></div></div></div>`;
   return `<div class="sheet sm" role="dialog" aria-modal="true"><div class="done">${ILL_DONE}<h2>${m.kind === 'paye' ? 'Paiement encaissé' : 'Vêtements rendus'}</h2><p class="num" style="font-size:40px">N° ${esc(t.num)}</p><p>${esc(t.client.nom)}${m.paid ? ` a payé <b>${fmt(m.paid)}</b>` : ''}.</p>${reste(t) > 0 ? `<p style="color:var(--bad);font-weight:800">Il doit encore ${fmt(reste(t))}.</p>` : '<p style="color:var(--ok);font-weight:800">Tout est payé.</p>'}<div class="btns"><button class="btn big" data-a="done-ok">OK, terminé</button></div></div></div>`;
 }
+function padHtml(retour) {
+  const n = S.pin.length,
+    w = attente();
+  const t = (d) => `<button data-a="pin" data-v="${d}" ${w ? 'disabled' : ''}>${d}</button>`;
+  return `<div class="dots" role="img" aria-label="${n} chiffre${n > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3]
+    .map((i) => `<i class="${i < n ? 'on' : ''}"></i>`)
+    .join('')}</div>
+  <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(t).join('')}<button class="s" data-a="pin" data-v="c" aria-label="Effacer">Effacer</button>${t(
+    0,
+  )}<button class="s" data-a="${retour}">Retour</button></div>`;
+}
+
+function msgLogin(L) {
+  const w = attente();
+  if (w) return `<p role="alert" class="lmsg bad">Trop de codes faux. Attendez ${w} seconde${w > 1 ? 's' : ''}.</p>`;
+  if (L.err) return `<p role="alert" class="lmsg bad">${esc(typeof L.err === 'string' ? L.err : 'Code incorrect')}</p>`;
+  if (L.busy) return `<p role="status" class="lmsg mute">Vérification…</p>`;
+  return '';
+}
+
+/* Première mise en route : on crée le compte du gérant et son code. */
+function mSetup(L) {
+  const etape = L.etape || 'nom';
+  const head = (t, p) => `<div class="mh"><div><h2>${t}</h2><p>${p}</p></div></div>`;
+  if (etape === 'nom')
+    return `<div class="sheet sm" role="dialog" aria-modal="true">${head(
+      'Première mise en route',
+      'Créons le compte du gérant. Personne ne pourra ouvrir l’application sans code.',
+    )}<div class="bd">
+    <div class="fw"><label class="l l0" for="su-nom">Nom du gérant</label><input class="f" id="su-nom" data-x="setup-nom" value="${esc(
+      L.nom || '',
+    )}" placeholder="Écrivez le nom de la personne qui dirige le pressing" autocomplete="off"></div>
+    <div class="macts"><button class="btn" data-a="setup-next" ${String(L.nom || '').trim() ? '' : 'disabled'}>Continuer</button></div></div></div>`;
+
+  const premier = etape === 'code1';
+  return `<div class="sheet sm" role="dialog" aria-modal="true">${head(
+    premier ? 'Choisissez votre code' : 'Retapez votre code',
+    premier
+      ? 'Un code à 4 chiffres. Il vous sera demandé à chaque ouverture.'
+      : 'Tapez le même code une deuxième fois, pour éviter une faute de frappe.',
+  )}<div class="bd">
+  ${canHash() ? '' : `<p role="alert" class="lmsg bad">Ouvrez l’application par son adresse https pour que le code soit protégé.</p>`}
+  ${msgLogin(L)}${padHtml('setup-back')}</div></div>`;
+}
+
 function mLogin() {
   const L = S.login || (S.login = { sel: null });
-  const list = team().filter((m) => (L.need === 'gerant' && !aucunGerant() ? m.role === 'gerant' : true));
+  if (besoinSetup()) {
+    if (L.nom == null) L.nom = (team().find((m) => m.role === 'gerant') || team()[0] || {}).nom || 'Gérant';
+    return mSetup(L);
+  }
+
+  const list = listeConnexion(L);
   const sel = L.sel != null ? list[L.sel] : null;
   const fermable = !!S.user;
   const titre = sel ? 'Votre code' : L.need === 'gerant' ? 'Accès gérant' : 'Connexion';
   const sous = sel
     ? esc(sel.nom) + ' · ' + ROLE[sel.role]
-    : esc(L.why || (L.need === 'gerant' ? 'Cette action est réservée au gérant.' : 'Touchez votre nom pour ouvrir votre session.'));
+    : esc(L.why || (L.need === 'gerant' ? 'Cette action est réservée au gérant.' : 'Touchez votre nom, puis tapez votre code.'));
   const head = `<div class="mh"><div><h2>${titre}</h2><p>${sous}</p></div>${
     fermable ? '<button class="xbtn" data-a="login-cancel" aria-label="Annuler">×</button>' : ''
   }</div>`;
 
   if (!list.length)
-    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><p style="margin-bottom:18px">${
+    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><p>${
       L.need === 'gerant'
         ? 'Aucun gérant n’est enregistré. Demandez au responsable d’en ajouter un dans Réglages.'
         : 'Aucune personne n’est enregistrée. Ajoutez l’équipe dans Réglages.'
-    }</p><div class="btns">${
-      fermable ? '<button class="btn" data-a="login-cancel">Retour</button>' : ''
-    }</div></div></div>`;
+    }</p>${fermable ? '<div class="macts"><button class="btn" data-a="login-cancel">Retour</button></div>' : ''}</div></div>`;
 
   if (!sel) {
     const dernier = lsGet('rk-qui');
     const b = list
       .map(
         (m, i) =>
-          `<button class="pick who${m.nom === dernier ? ' on' : ''}" data-a="login-pick" data-v="${i}"><b>${esc(m.nom)}</b><span>${
-            ROLE[m.role]
-          }${m.hash ? ' · code demandé' : ' · sans code'}</span></button>`,
+          `<button class="pick who${m.nom === dernier && m.hash ? ' on' : ''}" data-a="login-pick" data-v="${i}" ${
+            m.hash ? '' : 'disabled'
+          }><b>${esc(m.nom)}</b><span>${ROLE[m.role]}${m.hash ? '' : ' · code à définir par le gérant'}</span></button>`,
       )
       .join('');
-    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><div class="picks">${b}</div></div></div>`;
+    const bloques = list.every((m) => !m.hash);
+    return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd"><div class="picks">${b}</div>${
+      bloques ? '<p class="lmsg mute">Ces personnes n’ont pas encore de code. Le gérant leur en donne un dans Réglages.</p>' : ''
+    }</div></div>`;
   }
 
-  const n = S.pin.length;
-  const w = attente();
-  const touche = (d) => `<button data-a="pin" data-v="${d}" ${w ? 'disabled' : ''}>${d}</button>`;
   return `<div class="sheet sm" role="dialog" aria-modal="true">${head}<div class="bd">
-  ${
-    canHash()
-      ? ''
-      : `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Ouvrez l’application par son adresse https pour que les codes soient protégés.</p>`
-  }
-  <div class="dots" role="img" aria-label="${n} chiffre${n > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3]
-    .map((i) => `<i class="${i < n ? 'on' : ''}"></i>`)
-    .join('')}</div>
-  ${
-    w
-      ? `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Trop de codes faux. Attendez ${w} seconde${
-          w > 1 ? 's' : ''
-        }.</p>`
-      : L.err
-        ? `<p role="alert" style="text-align:center;color:var(--bad);font-weight:800;margin:-6px 0 12px">Code incorrect</p>`
-        : L.busy
-          ? `<p role="status" class="mute" style="text-align:center;margin:-6px 0 12px">Vérification…</p>`
-          : ''
-  }
-  <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(touche).join('')}<button class="s" data-a="pin" data-v="c" aria-label="Effacer le code">Effacer</button>${touche(
-    0,
-  )}<button class="s" data-a="login-back">Retour</button></div></div></div>`;
+  ${canHash() ? '' : `<p role="alert" class="lmsg bad">Ouvrez l’application par son adresse https pour que le code soit protégé.</p>`}
+  ${msgLogin(L)}${padHtml('login-back')}</div></div>`;
 }
+
 function mPhoto() {
   const m = S.modal,
     ph = phList(m.where, m.li);
@@ -1153,13 +1185,14 @@ function vReglages() {
   const f = (k, l, t = 'text', x = '') =>
     `<div><label class="l" for="s-${k}">${l}</label><input class="f" id="s-${k}" data-s="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric"' : ''} value="${esc(e[k])}" ${x}></div>`;
   return `<div class="head">${ttl('Nos', 'réglages')}<button class="btn alt big" data-a="save-cfg">Enregistrer</button></div>
-  ${aucunGerant() ? `<div class="banner">Personne n’est gérant pour l’instant, donc tout le monde peut changer les prix et supprimer des tickets. Désignez un gérant dans « Équipe et accès », plus bas, et donnez-lui un code.</div>` : ''}
+  ${aucunGerant() ? `<div class="banner">Aucun gérant n’a de code pour l’instant, donc tout le monde peut changer les prix et supprimer des tickets. Donnez un code au gérant dans « Équipe et accès », plus bas.</div>` : ''}
+  ${!aucunGerant() && S.ed.equipe.some((m) => !m.hash && !digits(m.code || '')) ? `<div class="banner">Certaines personnes n’ont pas encore de code : elles ne peuvent pas ouvrir l’application. Donnez-leur un code ci-dessous.</div>` : ''}
   <div class="two blk"><section><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2><div id="tar">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button></section>
   <section><h2 class="sh">Le pressing</h2><div class="grid">${f('nom', 'Nom')}${f('tel', 'Téléphones')}</div>${f('adresse', 'Adresse')}${f('slogan', 'Slogan')}
    <h2 class="sh" style="margin-top:26px">Délais et suppléments</h2><div class="grid">${f('dNorm', 'Délai normal (jours)', 'number')}${f('dExp', 'Délai express (jours)', 'number')}${f('pExp', 'Supplément express (%)', 'number')}${f('fRam', 'Frais de ramassage (F)', 'number')}${f('fLiv', 'Frais de livraison (F)', 'number')}${f('jab', '« Oublié » après (jours)', 'number')}</div>
    <h2 class="sh" style="margin-top:26px">Paiements et numérotation</h2>${f('modesTxt', 'Modes de paiement (séparés par des virgules)')}${f('start', 'Numéroter les tickets à partir de', 'number')}</section></div>
   <section class="blk"><h2 class="sh">Équipe et accès <small>qui peut faire quoi</small></h2>
-   <p class="mute" style="margin-bottom:12px">Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
+   <p class="mute" style="margin-bottom:12px">Chaque personne ouvre l’application avec <b>son code à 4 chiffres</b> : sans code, elle ne peut pas se connecter. Un <b>employé</b> fait les dépôts, les retraits et la caisse du jour. Un <b>gérant</b> fait tout cela, et peut en plus ouvrir les réglages, accorder une remise, supprimer un ticket, annuler un paiement ou une étape, et voir les chiffres du mois. Le code sert à ouvrir la session : il n’est pas enregistré tel quel, la tablette n’en garde qu’une empreinte.</p>
    <div id="eq">${eqHtml()}</div><button class="btn ghost" data-a="e-add">+ Ajouter une personne</button></section>
   <div class="two"><section><h2 class="sh">Sauvegarde complète</h2><p class="mute" style="margin-bottom:12px">Les données et les photos sont enregistrées <b>sur cette tablette uniquement</b>. Téléchargez une sauvegarde chaque semaine et gardez-la ailleurs (clé USB, e-mail, Google Drive).</p>
    <div class="btns"><button class="btn big" data-a="backup">Télécharger la sauvegarde</button><label class="btn big ghost">Restaurer une sauvegarde<input type="file" accept=".json,application/json" hidden data-restore="1"></label></div></section>
@@ -1332,6 +1365,24 @@ function guard(a, v) {
   return false;
 }
 
+/* Première mise en route : crée (ou complète) le compte gérant avec son code. */
+async function faireSetup(nom, code) {
+  const liste = team();
+  const salt = newSalt();
+  const hash = await hashCode(code, salt);
+  let i = liste.findIndex((m) => m.role === 'gerant');
+  if (i < 0) {
+    liste.unshift({ nom: '', role: 'gerant', salt: '', hash: '' });
+    i = 0;
+  }
+  liste[i] = { nom: String(nom || '').trim() || liste[i].nom || 'Gérant', role: 'gerant', salt, hash };
+  const o = { ...cfg(), equipe: liste };
+  delete o.pin;
+  S.cfg = o;
+  if (DB) await DB.doc('config/main').set(o);
+  return liste[i];
+}
+
 /* Ouvre la session de la personne choisie, et reprend l'action interrompue s'il y en avait une. */
 function connecte(m) {
   const L = S.login || {};
@@ -1410,11 +1461,23 @@ async function act(a, v) {
       S.login.sel = null;
       S.login.err = false;
       break;
+    case 'setup-next':
+      if (!String(S.login.nom || '').trim()) break;
+      S.pin = '';
+      S.login.etape = 'code1';
+      S.login.err = false;
+      break;
+    case 'setup-back':
+      S.pin = '';
+      S.login.err = false;
+      S.login.premier = '';
+      S.login.etape = S.login.etape === 'code2' ? 'code1' : 'nom';
+      break;
     case 'login-pick': {
       const L = S.login;
       const m = listeConnexion(L)[+v];
-      if (!m) break;
-      if (!m.hash) return connecte(m);
+      /* Sans code, aucun compte ne s'ouvre : c'est au gérant d'en donner un. */
+      if (!m || !m.hash) break;
       L.sel = +v;
       L.err = false;
       S.pin = '';
@@ -1432,15 +1495,48 @@ async function act(a, v) {
       if (S.pin.length < 4) S.pin += v;
       L.err = false;
       if (S.pin.length < 4) break;
-      const m = listeConnexion(L)[L.sel];
-      const essai = S.pin;
+      const code = S.pin;
       S.pin = '';
-      if (!m) break;
+
+      /* mise en route : on tape le code deux fois */
+      if (besoinSetup()) {
+        if (L.etape !== 'code2') {
+          L.premier = code;
+          L.etape = 'code2';
+          break;
+        }
+        if (code !== L.premier) {
+          L.premier = '';
+          L.etape = 'code1';
+          L.err = 'Les deux codes ne sont pas les mêmes. Recommencez.';
+          break;
+        }
+        if (!canHash()) {
+          L.err = 'Le code demande une adresse https.';
+          break;
+        }
+        L.busy = true;
+        render(true);
+        try {
+          const moi = await faireSetup(L.nom, code);
+          L.busy = false;
+          toast('Compte gérant créé');
+          return connecte(moi);
+        } catch (e) {
+          L.busy = false;
+          L.err = 'Enregistrement impossible. Réessayez.';
+          break;
+        }
+      }
+
+      /* connexion normale */
+      const m = listeConnexion(L)[L.sel];
+      if (!m || !m.hash) break;
       L.busy = true;
       render(true);
       let ok = false;
       try {
-        ok = sameHash(await hashCode(essai, m.salt), m.hash);
+        ok = sameHash(await hashCode(code, m.salt), m.hash);
       } catch (e) {
         ok = false;
       }
@@ -1965,8 +2061,9 @@ document.addEventListener('keydown', (e) => {
       else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); }
     }
   }
-  if (S.modal && S.modal.k === 'login' && S.login && S.login.sel != null && /^[0-9]$/.test(e.key)) { act('pin', e.key); return; }
-  if (S.modal && S.modal.k === 'login' && S.login && S.login.sel != null && e.key === 'Backspace') { act('pin', 'c'); return; }
+  const surClavier = S.modal && S.modal.k === 'login' && S.login && (S.login.sel != null || /^code/.test(S.login.etape || ''));
+  if (surClavier && /^[0-9]$/.test(e.key)) { act('pin', e.key); return; }
+  if (surClavier && e.key === 'Backspace') { act('pin', 'c'); return; }
   if (e.key === 'Escape' && S.modal && !['done', 'login'].includes(S.modal.k)) {
     S.modal = S.modal.back || null;
     render(true);
@@ -2001,6 +2098,12 @@ document.addEventListener('input', (e) => {
   }
   if (d.ce) {
     S.modal.e[d.ce] = t.value;
+    return;
+  }
+  if (d.x === 'setup-nom') {
+    S.login.nom = t.value;
+    const b = document.querySelector('[data-a="setup-next"]');
+    if (b) b.disabled = !t.value.trim();
     return;
   }
   if (d.x === 'q') {

@@ -92,7 +92,7 @@ rk-pressing/
 | Données | `put()` / `del()` vers `store.js` |
 | Photos | `shrink()` réduit la photo à 1600 px, `addPhotos()` |
 | Écrans | `vAccueil`, `vDepot` (5 étapes `sClient`…`sSum`), `vRetrait`, `vTickets`, `vClients`, `vCaisse`, `vReglages` |
-| Fenêtres | fiche ticket, client, photo, confirmation, connexion (choix de la personne puis code), écrans ✓ |
+| Fenêtres | fiche ticket, client, photo, confirmation, mise en route, connexion (nom puis code), écrans ✓ |
 | Actions | `act(action, valeur)` : chaque bouton porte `data-a="action"` et `data-v="valeur"` |
 | Démarrage | `boot()` : ouvre le stockage, crée les réglages par défaut, écoute les données |
 

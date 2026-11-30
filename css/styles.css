@@ -1314,6 +1314,23 @@ textarea.f {
   border-color: var(--cyan);
   background: var(--tint);
 }
+/* un compte sans code ne peut pas s'ouvrir : il reste visible mais inactif */
+.pick:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.lmsg {
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  margin: -2px 0 14px;
+}
+.lmsg.bad {
+  color: var(--bad);
+}
+.lmsg.mute {
+  font-weight: 600;
+}
 .pad button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
