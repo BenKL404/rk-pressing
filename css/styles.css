@@ -313,6 +313,14 @@ main.wz {
   background: var(--wa);
   color: #fff;
 }
+/* Les boutons qui enregistrent : un vert un peu plus profond que celui de
+   WhatsApp, pour qu'on ne confonde pas les deux. Texte blanc lisible dans
+   les deux thèmes (contraste supérieur à 5:1). */
+.btn.save {
+  background: #16794a;
+  border-color: #16794a;
+  color: #fff;
+}
 .btn.red {
   background: transparent;
   color: var(--bad);
@@ -1447,13 +1455,16 @@ textarea.f {
 .foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: center;
   align-items: flex-end;
   gap: 12px;
   max-width: 1280px;
   margin: 0 auto;
-  padding-block: 20px 6px;
-  border-top: 2px solid var(--ink);
+  padding-block: 18px 6px;
+  border-top: 1px solid var(--line);
+}
+.foot:empty {
+  display: none;
 }
 .foot .cap {
   margin: 0 0 2px;
@@ -1464,10 +1475,10 @@ textarea.f {
   white-space: nowrap;
 }
 .foot .adr {
-  text-align: right;
-  font-size: 15px;
+  text-align: center;
+  font-size: 14px;
   color: var(--mute);
-  font-weight: 600;
+  font-weight: 500;
 }
 .foot em {
   color: var(--cyandk);
@@ -1560,7 +1571,7 @@ textarea.f {
     padding-bottom: 12px;
   }
   .foot .adr {
-    text-align: left;
+    text-align: center;
   }
   .acts {
     grid-template-columns: minmax(0, 1fr);

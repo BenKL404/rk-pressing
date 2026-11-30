@@ -423,9 +423,11 @@ function render(force) {
   m.className = 'gut' + (S.view === 'depot' ? ' wz' : '') + (m.classList.contains('enter') && S.view === lastView ? ' enter' : '');
   m.innerHTML = banner() + (S.loaded ? V() : `<p class="mute">Chargement…</p>`);
   $('#wbar').innerHTML = S.view === 'depot' && S.loaded ? wbarHtml() : '';
+  /* Le pied de page ne sert plus à afficher le téléphone du pressing : l'équipe
+     le connaît. Il ne reste que l'adresse, le slogan, et la vague en bas d'écran. */
   $('#foot').innerHTML =
-    c.tel || c.adresse
-      ? `<div><p class="cap">Appelez-nous</p><b>${esc(c.tel)}</b></div><p class="adr">${esc(c.adresse)}${c.slogan ? `<br><em>${esc(c.slogan)}</em>` : ''}</p>`
+    c.adresse || c.slogan
+      ? `<p class="adr">${esc(c.adresse)}${c.slogan ? `<br><em>${esc(c.slogan)}</em>` : ''}</p>`
       : '';
   const ov = $('#ov');
   const was = !ov.hidden;
@@ -690,7 +692,7 @@ function wbarHtml() {
     why = stepWhy(st),
     last = st === 4;
   return `<div class="wbar gut"><div class="in"><div>${st > 0 ? `<button class="btn ghost" data-a="step" data-v="${st - 1}">← Retour</button>` : ''}</div><div class="tt"><span>${st === 0 ? 'Étape 1 sur 5' : 'Total · ' + plur(calc(D).pieces, 'pièce')}</span><b>${st === 0 ? 'Le client' : fmt(calc(D).total)}</b>${why ? `<span class="why" role="status">${why}</span>` : ''}</div>
-  <div>${last ? `<button class="btn big alt" data-a="save-dep" ${S.saving ? 'disabled' : ''}>Enregistrer</button>` : `<button class="btn big" data-a="step" data-v="${st + 1}" ${why ? 'disabled' : ''}>Suivant →</button>`}</div></div></div>`;
+  <div>${last ? `<button class="btn big save" data-a="save-dep" ${S.saving ? 'disabled' : ''}>Enregistrer</button>` : `<button class="btn big" data-a="step" data-v="${st + 1}" ${why ? 'disabled' : ''}>Suivant →</button>`}</div></div></div>`;
 }
 function updDraftUi() {
   const w = $('#wbar');
@@ -1053,7 +1055,7 @@ function mClient() {
   ${k ? `<div class="btns tools"><button class="btn alt" data-a="cl-depot">+ Nouveau dépôt pour ce client</button>${k.tel ? `<a class="btn wa" href="${esc(waLink(k.tel, 'Bonjour ' + k.nom.split(' ')[0] + ', '))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>` : ''}
   <div class="grid">${f('nom', 'Nom et prénom *')}${f('tel', 'Téléphone', 'inputmode="tel"')}${f('quartier', 'Quartier')}${f('repere', 'Repère (pour la livraison)')}</div>
   <label class="l">Type de client</label><div class="chips">${['Particulier', 'Entreprise', 'Hôtel / Restaurant', 'Église / Association'].map((x) => `<button class="chip ${e.type === x ? 'on' : ''}" aria-pressed="${e.type === x ? 'true' : 'false'}" data-a="cl-type" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-  <div class="macts">${k && !s.n ? `<button class="btn red danger" data-a="ask-del-c">Supprimer ce client</button>` : ''}<button class="btn ghost" data-a="close">Annuler</button><button class="btn" data-a="cl-save">Enregistrer</button></div>
+  <div class="macts">${k && !s.n ? `<button class="btn red danger" data-a="ask-del-c">Supprimer ce client</button>` : ''}<button class="btn ghost" data-a="close">Annuler</button><button class="btn save" data-a="cl-save">Enregistrer</button></div>
   ${
     s.T.length
       ? `<h3 class="sh" style="margin-top:24px">Ses dépôts</h3><div class="tags">${s.T.slice()
@@ -1103,7 +1105,7 @@ function vCaisse() {
   <div class="band"><div><span>Argent reçu</span><b>${fmt(T('a'))}</b></div><div><span>Dépenses</span><b>${fmt(T('d'))}</b></div><div><span>Différence</span><b>${fmt(T('n'))}</b></div></div>
   <div class="two blk"><section><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
    ${pays.length ? `<h3 class="sh" style="margin-top:22px">Détail <small>${plur(pays.length, 'paiement')}</small></h3><div class="scroll"><table class="tbl"><tbody>${pays.map((p) => `<tr><td>N° ${esc(p.t.num)}</td><td>${esc(p.t.client?.nom)}</td><td>${esc(p.mode)}</td><td class="r">${fmt(p.m)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
-  <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
+  <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big save" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
   <section class="blk"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
    <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
    <label class="l">Payé en</label><div class="chips">${c.modes.map((x) => `<button class="chip ${S.nd.mode === x ? 'on' : ''}" aria-pressed="${S.nd.mode === x ? 'true' : 'false'}" data-a="nd-mode" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class="btn alt big" style="margin-top:14px" data-a="add-dep">Ajouter la dépense</button></section>
@@ -1184,7 +1186,7 @@ function vReglages() {
   const e = S.ed;
   const f = (k, l, t = 'text', x = '') =>
     `<div><label class="l" for="s-${k}">${l}</label><input class="f" id="s-${k}" data-s="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric"' : ''} value="${esc(e[k])}" ${x}></div>`;
-  return `<div class="head">${ttl('Nos', 'réglages')}<button class="btn alt big" data-a="save-cfg">Enregistrer</button></div>
+  return `<div class="head">${ttl('Nos', 'réglages')}<button class="btn big save" data-a="save-cfg">Enregistrer</button></div>
   ${aucunGerant() ? `<div class="banner">Aucun gérant n’a de code pour l’instant, donc tout le monde peut changer les prix et supprimer des tickets. Donnez un code au gérant dans « Équipe et accès », plus bas.</div>` : ''}
   ${!aucunGerant() && S.ed.equipe.some((m) => !m.hash && !digits(m.code || '')) ? `<div class="banner">Certaines personnes n’ont pas encore de code : elles ne peuvent pas ouvrir l’application. Donnez-leur un code ci-dessous.</div>` : ''}
   <div class="two blk"><section><h2 class="sh">Grille tarifaire <small>prix en F CFA</small></h2><div id="tar">${tarHtml()}</div><button class="btn ghost" data-a="t-add">+ Ajouter un article</button></section>
