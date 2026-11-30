@@ -49,8 +49,15 @@ body {
 img {
   max-width: 100%;
 }
+/* La page occupe toute la hauteur de l'écran et le contenu pousse le pied de
+   page vers le bas : sur un écran peu rempli (une liste vide, par exemple), le
+   pied et la vague restent collés en bas au lieu de flotter au milieu. */
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--ink);
   font:
@@ -201,10 +208,12 @@ textarea {
   color: #5cc6f5;
 }
 main {
+  width: 100%;
   max-width: 1280px;
   margin: 0 auto;
   padding-block: 26px 40px;
-  min-height: 60vh;
+  /* c'est le contenu qui prend la place restante, d'où le pied de page en bas */
+  flex: 1 0 auto;
 }
 main.wz {
   padding-bottom: 150px;
@@ -1699,6 +1708,7 @@ textarea.f {
   display: block;
   width: 100%;
   height: 46px;
+  flex: none;
   margin-bottom: var(--navh);
 }
 @media (max-width: 1180px) {
