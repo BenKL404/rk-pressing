@@ -63,6 +63,76 @@ Elle s'ouvre ensuite comme une vraie application, en plein écran.
 
 > ⚠️ Les données restent **dans la tablette où elles ont été saisies**. Deux tablettes = deux bases séparées (voir §6 pour partager).
 
+## 2 bis. Passer en ligne avec Supabase (plusieurs tablettes)
+
+Aujourd'hui, chaque tablette a ses propres données. Pour que deux tablettes
+voient les mêmes tickets, il faut une base en ligne. Le dossier `supabase/`
+contient tout ce qu'il faut.
+
+**Ce qui ne change pas :** l'application continue de fonctionner **sans
+internet**. La tablette garde une copie locale et rattrape son retard dès que
+le réseau revient. Une coupure n'arrête jamais le comptoir.
+
+### a. Créer le projet
+
+1. Compte gratuit sur https://supabase.com, puis *New project*.
+   Choisissez la région la plus proche (Europe de l'Ouest depuis le Togo).
+2. *SQL Editor* → coller et exécuter **dans l'ordre** :
+   `supabase/01-schema.sql`, puis `02-securite.sql`, puis `03-sync-et-rapports.sql`.
+3. *Project Settings → API* : notez l'**URL du projet** et la clef **anon**.
+
+> ⚠️ La clef **service_role** de la même page ouvre toute la base sans aucune
+> règle de sécurité. Elle ne doit jamais se trouver dans le navigateur, ni sur
+> GitHub, ni dans un message. Elle va uniquement dans `server/.env`.
+
+### b. Mettre en route la boutique et les comptes
+
+```bash
+cd server
+cp .env.exemple .env      # remplir les trois valeurs
+npm install
+npm start
+```
+
+Puis, depuis un autre terminal :
+
+```bash
+# la boutique et son gérant
+curl -X POST http://127.0.0.1:8787/pressing \
+  -H "Authorization: Bearer VOTRE_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"nom_pressing":"RK GROUP","email":"gerant@rk.tg","nom_gerant":"Bernard"}'
+
+# un employé
+curl -X POST http://127.0.0.1:8787/employes \
+  -H "Authorization: Bearer VOTRE_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"pressing_id":"...","email":"ama@rk.tg","nom":"Ama","role":"employe"}'
+```
+
+Chaque appel renvoie un mot de passe **affiché une seule fois** : notez-le.
+
+Le service n'est pas sur le chemin du comptoir : une fois les comptes créés,
+vous pouvez l'arrêter. Les dépôts et les retraits n'en dépendent pas.
+
+### c. Ce que la base refuse d'elle-même
+
+Les règles ne sont pas dans l'application mais dans la base : un employé qui
+ouvrirait la console de son navigateur se heurterait aux mêmes refus.
+
+| Geste | Employé | Gérant |
+|---|---|---|
+| Enregistrer un dépôt, encaisser, marquer prêt | oui | oui |
+| Supprimer un ticket, un client, une dépense | **non** | oui |
+| Revenir en arrière sur une étape | **non** | oui |
+| Annuler un paiement | **non** | oui |
+| Changer les tarifs | **non** | oui |
+| Se nommer gérant soi-même | **non** | — |
+| Voir les données d'une autre boutique | **non** | **non** |
+
+### d. Reprendre les données déjà saisies
+
+`node scripts/importer-sauvegarde.mjs RK-sauvegarde-2026-11-30.json` envoie dans
+Supabase une sauvegarde faite depuis l'application.
+
 ## 3. Sauvegarde (important)
 
 Dans **Réglages → Sauvegarde complète** :

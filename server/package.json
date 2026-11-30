@@ -1,0 +1,15 @@
+{
+  "name": "rk-pressing-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Service Node du pressing RK GROUP : comptes employés et sauvegardes",
+  "scripts": {
+    "start": "node --env-file=.env index.mjs",
+    "sante": "curl -s http://127.0.0.1:8787/sante"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "engines": { "node": ">=20.6" }
+}
