@@ -1034,61 +1034,102 @@ textarea.f {
 }
 .sheet {
   background: var(--bg);
-  width: min(800px, 100%);
+  width: min(780px, 100%);
   margin: 0 auto;
-  box-shadow: 0 24px 60px #0008;
-  border-radius: 5px;
+  box-shadow: 0 18px 48px #04101f66;
+  border-radius: 14px;
   overflow: hidden;
 }
 .sheet.sm {
-  width: min(480px, 100%);
+  width: min(460px, 100%);
 }
 .sheet .bd {
-  padding: 22px;
+  padding: 22px 24px 24px;
+}
+/* Dans une fenêtre, les champs se rangent par deux : plus de champ orphelin
+   sur une ligne à lui tout seul. */
+.sheet .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+/* Barre d'outils en haut du corps (dépôt, WhatsApp…), séparée du formulaire. */
+.sheet .tools {
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+/* Barre d'actions en bas : l'action principale à droite, l'action
+   destructrice à gauche, bien à l'écart. */
+.macts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.macts .danger {
+  margin-right: auto;
+}
+/* Dans une demande de confirmation, le bouton qui agit est plein : on voit
+   tout de suite lequel des deux engage vraiment. */
+.btn.red.commit {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .macts {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .macts .btn {
+    width: 100%;
+  }
+  .macts .danger {
+    margin-right: 0;
+  }
 }
 .mh {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   background: var(--navy);
   color: #fff;
-  padding: 16px 22px;
-  position: relative;
-  overflow: hidden;
+  padding: 17px 20px 17px 24px;
 }
-.mh::after {
-  content: '';
-  position: absolute;
-  right: 70px;
-  top: 0;
-  bottom: 0;
-  width: 140px;
-  background: repeating-linear-gradient(-55deg, transparent 0 9px, #ffffff12 9px 10.5px);
-  pointer-events: none;
-}
+/* Le titre garde la casse écrite : un client nommé « ytr » ne devient pas « YTR ». */
 .mh h2 {
-  font-weight: 900;
-  font-size: 24px;
-  text-transform: uppercase;
-  line-height: 1.1;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 .mh p {
   color: #a9cde9;
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-top: 3px;
 }
 .mh .xbtn {
   flex: none;
-  width: 52px;
-  height: 52px;
-  font-size: 28px;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  line-height: 1;
+  border-radius: 50%;
   background: transparent;
   color: #fff;
-  border-color: #ffffff55;
-  position: relative;
-  z-index: 1;
+  border-color: #ffffff3d;
+}
+@media (hover: hover) {
+  .mh .xbtn:hover {
+    background: #ffffff1f;
+    border-color: #ffffff80;
+  }
 }
 .badges {
   display: flex;

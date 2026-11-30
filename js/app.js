@@ -832,7 +832,7 @@ function modal() {
   if (m.k === 'done') return mDone();
   if (m.k === 'login') return mLogin();
   if (m.k === 'confirm')
-    return `<div class="sheet sm" role="alertdialog" aria-modal="true" aria-labelledby="mttl"><div class="mh"><h2 id="mttl">${esc(m.title)}</h2></div><div class="bd"><p style="margin-bottom:20px">${esc(m.text)}</p><div class="btns"><button class="btn red" data-a="${m.ok}" data-v="${esc(m.v)}">${esc(m.okl)}</button><button class="btn ghost" data-a="unconfirm">Non, annuler</button></div></div></div>`;
+    return `<div class="sheet sm" role="alertdialog" aria-modal="true" aria-labelledby="mttl"><div class="mh"><h2 id="mttl">${esc(m.title)}</h2></div><div class="bd"><p>${esc(m.text)}</p><div class="macts"><button class="btn ghost" data-a="unconfirm">Non, annuler</button><button class="btn red commit" data-a="${m.ok}" data-v="${esc(m.v)}">${esc(m.okl)}</button></div></div></div>`;
   return '';
 }
 function mDone() {
@@ -964,7 +964,7 @@ function mTicket() {
   <div class="scroll" style="margin-top:20px"><table class="tbl"><thead><tr><th>Vêtement</th><th class="r">Qté</th><th class="r">Montant</th></tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>
   ${t.obs ? `<p style="margin-top:12px"><b>Note :</b> ${esc(t.obs)}</p>` : ''}
   ${pays ? `<h3 class="sh" style="margin-top:22px">Paiements</h3><div class="scroll"><table class="tbl"><tbody>${pays}</tbody></table></div>` : ''}
-  <div class="btns" style="margin-top:22px"><a class="btn wa" href="${esc(waLink(k.tel, receipt(t)))}" target="_blank" rel="noopener">Renvoyer le reçu</a>${DL ? `<button class="btn ghost" data-a="bon">Télécharger le bon</button>` : ''}${t.statut !== 'encours' ? `<button class="btn ghost" data-a="back">Annuler la dernière étape</button>` : ''}<button class="btn red" data-a="ask-del-t">Supprimer</button></div></div></div>`;
+  <div class="macts"><button class="btn red danger" data-a="ask-del-t">Supprimer le ticket</button><a class="btn wa" href="${esc(waLink(k.tel, receipt(t)))}" target="_blank" rel="noopener">Renvoyer le reçu</a>${DL ? `<button class="btn ghost" data-a="bon">Télécharger le bon</button>` : ''}${t.statut !== 'encours' ? `<button class="btn ghost" data-a="back">Annuler la dernière étape</button>` : ''}</div></div></div>`;
 }
 function bonHtml(t) {
   const c = cfg(),
@@ -1018,10 +1018,10 @@ function mClient() {
   const f = (key, l, a = '') =>
     `<div><label class="l" for="ce-${key}">${l}</label><input class="f" id="ce-${key}" data-ce="${key}" value="${esc(e[key])}" autocomplete="off" ${a}></div>`;
   return `<div class="sheet" role="dialog" aria-modal="true"><div class="mh"><div><h2>${k ? esc(k.nom) : 'Nouveau client'}</h2>${k ? `<p>${esc(k.code)} · ${plur(s.n, 'dépôt')} · ${fmt(s.tot)}${s.due > 0 ? ' · doit ' + fmt(s.due) : ''}</p>` : ''}</div><button class="xbtn" data-a="close" aria-label="Fermer">×</button></div><div class="bd">
-  ${k ? `<div class="btns" style="margin-bottom:6px"><button class="btn alt" data-a="cl-depot">+ Nouveau dépôt pour ce client</button>${k.tel ? `<a class="btn wa" href="${esc(waLink(k.tel, 'Bonjour ' + k.nom.split(' ')[0] + ', '))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>` : ''}
+  ${k ? `<div class="btns tools"><button class="btn alt" data-a="cl-depot">+ Nouveau dépôt pour ce client</button>${k.tel ? `<a class="btn wa" href="${esc(waLink(k.tel, 'Bonjour ' + k.nom.split(' ')[0] + ', '))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>` : ''}
   <div class="grid">${f('nom', 'Nom et prénom *')}${f('tel', 'Téléphone', 'inputmode="tel"')}${f('quartier', 'Quartier')}${f('repere', 'Repère (pour la livraison)')}</div>
   <label class="l">Type de client</label><div class="chips">${['Particulier', 'Entreprise', 'Hôtel / Restaurant', 'Église / Association'].map((x) => `<button class="chip ${e.type === x ? 'on' : ''}" aria-pressed="${e.type === x ? 'true' : 'false'}" data-a="cl-type" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-  <div class="btns" style="margin-top:20px"><button class="btn big" data-a="cl-save">Enregistrer</button>${k && !s.n ? `<button class="btn red" data-a="ask-del-c">Supprimer</button>` : ''}</div>
+  <div class="macts">${k && !s.n ? `<button class="btn red danger" data-a="ask-del-c">Supprimer ce client</button>` : ''}<button class="btn ghost" data-a="close">Annuler</button><button class="btn" data-a="cl-save">Enregistrer</button></div>
   ${
     s.T.length
       ? `<h3 class="sh" style="margin-top:24px">Ses dépôts</h3><div class="tags">${s.T.slice()
