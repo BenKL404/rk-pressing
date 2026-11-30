@@ -1745,6 +1745,20 @@ textarea.f {
     height: 26px;
   }
 }
+
+/* Entre 600 et 980 px — la tablette en portrait — les trois files de l'accueil
+   tiennent sur deux colonnes : une carte de ticket y garde 330 px, assez pour
+   son numéro, son nom et son montant. En dessous, on empile. */
+@media (min-width: 601px) and (max-width: 980px) {
+  .rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 22px;
+  }
+  .lane {
+    padding: 0;
+    border-left: 0;
+  }
+}
 @media (max-width: 760px) {
   :root {
     /* 1 px de filet + 6 px + 54 px d'onglet + 6 px */
@@ -1836,20 +1850,11 @@ textarea.f {
   .top {
     justify-content: space-between;
   }
-  .two {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tarif {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .wbar {
     padding-bottom: 12px;
   }
   .foot .adr {
     text-align: center;
-  }
-  .acts {
-    grid-template-columns: minmax(0, 1fr);
   }
   .act {
     min-height: 112px;
@@ -1857,19 +1862,6 @@ textarea.f {
   .act svg {
     width: 54px;
     height: 54px;
-  }
-  .band {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .band div {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .band div:first-child {
-    border-top: 0;
-  }
-  .paybig {
-    grid-template-columns: minmax(0, 1fr);
   }
   .wiz span {
     display: none;
@@ -2027,6 +2019,29 @@ textarea.f {
   }
   .ttl {
     font-size: clamp(26px, 7vw, 32px);
+  }
+}
+
+/* ---------- tablette en portrait ----------
+   La tablette du comptoir fait 712 px de large en portrait : la navigation du
+   bas lui convient, mais pas la mise en page d'un téléphone. Les grilles ne
+   repassent donc à une seule colonne qu'en dessous de 600 px. Entre les deux,
+   on garde deux colonnes : sur 712 px, la page de la caisse passe ainsi de
+   2154 px de haut à moins de la moitié. */
+@media (max-width: 600px) {
+  .two,
+  .tarif,
+  .acts,
+  .band,
+  .paybig {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .band div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .band div:first-child {
+    border-top: 0;
   }
 }
 
