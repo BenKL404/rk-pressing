@@ -1101,13 +1101,15 @@ function vCaisse() {
     S.cx = { day, fond: s.fond ?? '', compte: s.compte ?? '' };
   }
   if (!S.nd) S.nd = { cat: CATS[0], desc: '', m: '', mode: c.modes[0] || 'Espèces' };
-  return `<div class="head"><div>${ttl('La', 'caisse')}<p class="cap">${dLong(day)}</p></div><input class="f" style="width:auto" type="date" data-x="day" value="${day}" aria-label="Date"></div>
+  const estAujourdhui = day >= today();
+  return `<div class="head"><div>${ttl('La', 'caisse')}<p class="cap">${dLong(day)}</p></div>
+  <div class="dayp"><button class="daynav" data-a="day-prev" aria-label="Jour précédent">‹</button><input class="f" type="date" data-x="day" value="${day}" max="${today()}" aria-label="Choisir une date"><button class="daynav" data-a="day-next" aria-label="Jour suivant" ${estAujourdhui ? 'disabled' : ''}>›</button>${estAujourdhui ? '' : `<button class="chip mini" data-a="day-today">Aujourd’hui</button>`}</div></div>
   <div class="band"><div><span>Argent reçu</span><b>${fmt(T('a'))}</b></div><div><span>Dépenses</span><b>${fmt(T('d'))}</b></div><div><span>Différence</span><b>${fmt(T('n'))}</b></div></div>
   <div class="two blk"><section><h2 class="sh">Argent reçu par mode</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mode</th><th class="r">Reçu</th><th class="r">Dépensé</th><th class="r">Reste</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.m)}</td><td class="r">${fmt(r.a)}</td><td class="r">${fmt(r.d)}</td><td class="r"><b>${fmt(r.n)}</b></td></tr>`).join('')}</tbody></table></div>
    ${pays.length ? `<h3 class="sh" style="margin-top:22px">Détail <small>${plur(pays.length, 'paiement')}</small></h3><div class="scroll"><table class="tbl"><tbody>${pays.map((p) => `<tr><td>N° ${esc(p.t.num)}</td><td>${esc(p.t.client?.nom)}</td><td>${esc(p.mode)}</td><td class="r">${fmt(p.m)}</td></tr>`).join('')}</tbody></table></div>` : ''}</section>
   <section><h2 class="sh">Compter les espèces le soir</h2><div class="grid"><div><label class="l" for="fond" style="margin-top:0">Argent dans la caisse ce matin</label><input class="f" id="fond" type="number" inputmode="numeric" data-x="fond" value="${esc(S.cx.fond)}" placeholder="Montant trouvé le matin, en F CFA"></div><div><label class="l" for="cpt" style="margin-top:0">Espèces comptées ce soir</label><input class="f" id="cpt" type="number" inputmode="numeric" data-x="compte" value="${esc(S.cx.compte)}" placeholder="Montant compté le soir, en F CFA"></div></div><div id="ctl" style="margin-top:16px">${ctlHtml()}</div><button class="btn big save" style="margin-top:16px" data-a="save-cx">Enregistrer la caisse</button></section></div>
   <section class="blk"><h2 class="sh">Dépenses du jour</h2>${deps.length ? `<div class="scroll"><table class="tbl"><tbody>${deps.map((d) => `<tr><td>${esc(d.cat)}</td><td>${esc(d.desc)}</td><td>${esc(d.mode)}</td><td class="r">${fmt(d.m)}</td><td class="r"><button class="link" data-a="ask-del-d" data-v="${esc(d.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Aucune dépense ce jour.</p>'}
-   <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
+   <div class="grid" style="margin-top:6px"><div><label class="l" for="ncat">C’est pour quoi ?</label><span class="selw"><select class="f" id="ncat" data-x="nd" data-k="cat">${CATS.map((x) => `<option ${S.nd.cat === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></span></div><div><label class="l" for="ndesc">Détail</label><input class="f" id="ndesc" data-x="nd" data-k="desc" value="${esc(S.nd.desc)}" placeholder="Dites ce qui a été acheté ou payé"></div><div><label class="l" for="nm">Montant</label><input class="f" id="nm" type="number" inputmode="numeric" data-x="nd" data-k="m" value="${esc(S.nd.m)}" placeholder="Montant dépensé, en F CFA"></div></div>
    <label class="l">Payé en</label><div class="chips">${c.modes.map((x) => `<button class="chip ${S.nd.mode === x ? 'on' : ''}" aria-pressed="${S.nd.mode === x ? 'true' : 'false'}" data-a="nd-mode" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><button class="btn alt big" style="margin-top:14px" data-a="add-dep">Ajouter la dépense</button></section>
   ${S.showMonth && !locked() ? month(day, ym) : `<section><h2 class="sh">Chiffres du mois</h2><button class="btn ghost" data-a="month">${ico(LOCK)} Voir les chiffres du mois (gérant)</button></section>`}`;
 }
@@ -1207,7 +1209,7 @@ function eqHtml() {
       .map(
         (m, i) => `<div class="erow">
       <input class="f" data-ei="${i}" data-ek="nom" value="${esc(m.nom)}" aria-label="Nom de la personne" placeholder="Écrivez le prénom de la personne" autocomplete="off">
-      <select class="f" data-ei="${i}" data-ek="role" aria-label="Rôle de ${esc(m.nom || 'cette personne')}"><option value="employe" ${m.role === 'employe' ? 'selected' : ''}>Employé</option><option value="gerant" ${m.role === 'gerant' ? 'selected' : ''}>Gérant</option></select>
+      <span class="selw"><select class="f" data-ei="${i}" data-ek="role" aria-label="Rôle de ${esc(m.nom || 'cette personne')}"><option value="employe" ${m.role === 'employe' ? 'selected' : ''}>Employé</option><option value="gerant" ${m.role === 'gerant' ? 'selected' : ''}>Gérant</option></select></span>
       <input class="f" data-ei="${i}" data-ek="code" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" value="${esc(m.code)}" aria-label="Code de ${esc(m.nom || 'cette personne')}" placeholder="${m.hash ? 'Laissez vide pour garder son code' : 'Choisissez un code à 4 chiffres'}">
       <button class="xbtn" data-a="e-rm" data-v="${i}" aria-label="Retirer ${esc(m.nom || 'cette personne')} de l’équipe">×</button>
       ${m.hash ? `<button class="chip mini erow-off ${m.off ? 'on' : ''}" data-a="e-off" data-v="${i}" aria-pressed="${m.off ? 'true' : 'false'}">${m.off ? '✓ Son code sera retiré' : 'Retirer son code'}</button>` : ''}
@@ -1898,6 +1900,18 @@ async function act(a, v) {
       } catch (e) {
         toast(errMsg(e), true);
       }
+      break;
+    case 'day-prev':
+    case 'day-next': {
+      const d = addDays(S.day, a === 'day-next' ? 1 : -1);
+      if (d > today()) break;
+      S.day = d;
+      S.cx = null;
+      break;
+    }
+    case 'day-today':
+      S.day = today();
+      S.cx = null;
       break;
     case 'month':
       S.showMonth = true;

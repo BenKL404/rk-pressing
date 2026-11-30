@@ -416,6 +416,87 @@ textarea.f {
   border-color: var(--cyandk);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 45%, transparent);
 }
+/* ---------- listes déroulantes et champ date ---------- */
+/* Le chevron est dessiné en CSS avec la couleur du texte : il suit le thème
+   clair ou sombre tout seul, sans image à charger. La liste qui s'ouvre reste
+   celle du système : c'est la plus confortable au doigt sur une tablette. */
+.selw {
+  position: relative;
+  display: block;
+}
+.selw::after {
+  content: '';
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2.5px solid var(--mute);
+  border-bottom: 2.5px solid var(--mute);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+select.f {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 46px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select.f::-ms-expand {
+  display: none;
+}
+
+/* Champ date : on agrandit la zone du calendrier pour le doigt. */
+input[type='date'].f {
+  cursor: pointer;
+  width: auto;
+  min-width: 170px;
+}
+input[type='date'].f::-webkit-calendar-picker-indicator {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  cursor: pointer;
+  opacity: 0.65;
+  border-radius: 4px;
+}
+input[type='date'].f::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  background: var(--tint);
+}
+
+/* La date de la caisse, avec le jour précédent, le suivant, et le retour au jour même. */
+.dayp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.daynav {
+  width: 50px;
+  height: 56px;
+  flex: none;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 5px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.daynav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .daynav:not(:disabled):hover {
+    border-color: var(--cyan);
+  }
+}
+
 .l {
   display: block;
   font-size: 15px;
