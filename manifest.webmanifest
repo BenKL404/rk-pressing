@@ -1,0 +1,16 @@
+{
+  "name": "RK GROUP Pressing",
+  "short_name": "RK Pressing",
+  "description": "Comptoir du pressing RK GROUP : dépôts, retraits, caisse.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0a2a51",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

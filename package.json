@@ -1,0 +1,9 @@
+{
+  "name": "rk-pressing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Application de comptoir du pressing RK GROUP (PWA, sans serveur)",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 ."
+  }
+}

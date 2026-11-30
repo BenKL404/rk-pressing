@@ -1,0 +1,18 @@
+# Netlify : site statique, aucune compilation
+[build]
+  publish = "."
+
+# Le service worker et la page doivent toujours être relus, sinon les tablettes gardent l'ancienne version
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
